@@ -1,0 +1,4 @@
+<linker>
+  <assembly fullname="UnityEngine.XRModule" preserve="all"/>
+  <assembly fullname="Google.XR.Cardboard" preserve="all"/>
+</linker>
