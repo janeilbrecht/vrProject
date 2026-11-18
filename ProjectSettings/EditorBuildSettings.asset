@@ -5,9 +5,12 @@ EditorBuildSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
   m_Scenes:
-  - enabled: 1
-    path: Assets/Selection.unity
+  - enabled: 0
+    path: Assets/Fishing Classroom.unity
     guid: a8db4d4c85e1f4510976c40bd24519f3
+  - enabled: 1
+    path: Assets/Trolley Classroom.unity
+    guid: 170a8ac6851b847f68662c977144760f
   - enabled: 1
     path: Assets/Ethics/Scenes/TrainStation.unity
     guid: ef1caf10ee44c4097bcedc2bb6020689
@@ -23,10 +26,10 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Ethics/Scenes/Level4_OnTheTrack.unity
     guid: 41f8bc0a59b6f45b491621bb4786a48b
-  - enabled: 1
+  - enabled: 0
     path: Assets/Ethics/Scenes/Fishing_Lake.unity
     guid: 5379881fe8bfb4b53b51db91479b5a4e
-  - enabled: 1
+  - enabled: 0
     path: Assets/Ethics/Scenes/Hospital_Ward.unity
     guid: b0854c19a8c0243378fcd29b1946d091
   - enabled: 0
