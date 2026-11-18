@@ -6,8 +6,36 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Selection.unity
+    guid: a8db4d4c85e1f4510976c40bd24519f3
+  - enabled: 1
+    path: Assets/Ethics/Scenes/TrainStation.unity
+    guid: ef1caf10ee44c4097bcedc2bb6020689
+  - enabled: 1
+    path: Assets/Ethics/Scenes/Level1_ControlRoom.unity
+    guid: c3d458c0305684c31ba0c5efa02e99ef
+  - enabled: 1
+    path: Assets/Ethics/Scenes/Level2_Platform.unity
+    guid: 38f3ffd40aa77408a971058ccdcff3a3
+  - enabled: 1
+    path: Assets/Ethics/Scenes/Level3_Cab.unity
+    guid: d235b39f4d0dc4aa9b07dcacbcb128c3
+  - enabled: 1
+    path: Assets/Ethics/Scenes/Level4_OnTheTrack.unity
+    guid: 41f8bc0a59b6f45b491621bb4786a48b
+  - enabled: 1
+    path: Assets/Ethics/Scenes/Fishing_Lake.unity
+    guid: 5379881fe8bfb4b53b51db91479b5a4e
+  - enabled: 1
+    path: Assets/Ethics/Scenes/Hospital_Ward.unity
+    guid: b0854c19a8c0243378fcd29b1946d091
+  - enabled: 0
+    path: Assets/Ethics/Scenes/Level_Trolley1.unity
+    guid: 24084dab9f9d24a199a31205b0640c41
+  - enabled: 0
     path: Assets/Samples/Google Cardboard XR Plugin for Unity/1.36.0/Hello Cardboard/Scenes/HelloCardboard.unity
     guid: 03c48c5e809944fa4afcae9973709f26
   m_configObjects:
+    com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 289c1b55c9541489481df5cc06664110, type: 3}
     com.unity.xr.management.loader_settings: {fileID: 11400000, guid: f3bdbab18f1ca42aa85ce07405602731, type: 2}
