@@ -16255,7 +16255,7 @@ MonoBehaviour:
   twistMultiplierOverride: 0
   dwellTimerOverride: 0
   action: 0
-  targetScene: Selection
+  targetScene: Trolley Classroom
   settingsPanel: {fileID: 0}
   volumeLabel: {fileID: 0}
   face: {fileID: 59161497}
