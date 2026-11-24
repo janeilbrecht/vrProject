@@ -30,13 +30,42 @@ public static partial class EthicsSceneBuilder
         "One death is less bad than two, so you should pull the lever – and, strictly speaking, you should even push the man on the bridge.\n" +
         "Critics say this ignores people's rights, fairness and the question of who is responsible for what happens.",
     };
+    static readonly string[] PhilosopherTextsFi =
+    {
+        "<b>Philippa Foot (1920–2010), Iso-Britannia</b>\n" +
+        "Hän keksi raitiovaunuongelman vuonna 1967. Hän kysyi: miksi tuntuu hyväksyttävältä, että karanneen raitiovaunun kuljettaja ohjaa sen niin, että se tappaa yhden ihmisen viiden sijaan – " +
+        "mutta ei hyväksyttävältä, että kirurgi tappaa yhden terveen potilaan ja pelastaa hänen elimillään viisi muuta?\n" +
+        "Hänen vastauksensa: velvollisuutemme <b>olla vahingoittamatta</b> muita on vahvempi kuin velvollisuutemme auttaa heitä. Kuljettaja tappaa joka tapauksessa jonkun, joten hänen pitäisi tappaa vähemmän ihmisiä. " +
+        "Kirurgi taas vahingoittaisi jotakuta vain auttaakseen muita – eikä se ole sallittua.",
+
+        "<b>Judith Jarvis Thomson (1929–2020), Yhdysvallat</b>\n" +
+        "Hän antoi raitiovaunuongelmalle sen nimen ja keksi siitä uusia versioita: sivullinen, joka seisoo vivun vieressä, sekä painava mies sillalla, jonka voisi työntää raitiovaunun eteen pysäyttämään sen. " +
+        "Useimmat vetäisivät vipua mutta eivät työntäisi miestä – vaikka molemmissa on kyse yhdestä elämästä viittä vastaan.\n" +
+        "Thomsonin mielestä ero on siinä, <b>miten</b> vahinko tapahtuu: olemassa olevan vaaran kääntäminen muualle ei ole sama asia kuin ihmisen käyttäminen välineenä. " +
+        "Myöhemmin hän alkoi jopa epäillä, saako sivullinen vetää vipua lainkaan.",
+
+        "<b>Immanuel Kant (1724–1804), Saksa</b>\n" +
+        "Kantin mukaan jotkin teot ovat vääriä sinänsä – riippumatta siitä, kuinka hyviä niiden seuraukset ovat. Jokaisella ihmisellä on <b>ihmisarvo</b>, eikä ketään saa koskaan käyttää pelkkänä välineenä. " +
+        "Ihmishenkiä ei voi vain laskea yhteen ja verrata kuin numeroita.\n" +
+        "Monet Kantin seuraajat sanovatkin, ettei yhtä ihmistä saa tappaa muiden pelastamiseksi – varsinkaan työntämällä ketään. " +
+        "Siitä, onko jo vivun vetäminen ihmisen 'käyttämistä', väitellään yhä.",
+
+        "<b>Jeremy Bentham (1748–1832) ja John Stuart Mill (1806–1873), Iso-Britannia</b>\n" +
+        "He perustivat <b>utilitarismin</b>: oikea teko on se, joka tuottaa suurimman onnellisuuden mahdollisimman monelle ihmiselle. Vain seuraukset ratkaisevat.\n" +
+        "Yksi kuolema on vähemmän paha kuin kaksi, joten vipua pitäisi vetää – ja tarkkaan ottaen pitäisi jopa työntää mies sillalta.\n" +
+        "Kriitikoiden mukaan tämä jättää huomiotta ihmisten oikeudet, oikeudenmukaisuuden ja kysymyksen siitä, kuka on vastuussa tapahtuneesta.",
+    };
+    const string PhilosopherIntroFi =
+        "Filosofit ovat väitelleet raitiovaunuongelmasta yli 50 vuotta – eikä vieläkään ole vastausta, josta kaikki olisivat samaa mieltä.\n\n" +
+        "Katso nimeä ja napauta lukeaksesi, mitä hän ajatteli.\nKenen kanssa sinä olet samaa mieltä?";
+
     const string PhilosopherIntro =
         "Philosophers have argued about the trolley problem for more than 50 years – and there is still no answer that everybody agrees with.\n\n" +
         "Look at a name and tap to read what they thought.\nWhich of them would you agree with?";
 
     static void LearnMoreScreen(Transform player, MenuButton openButton)
     {
-        InstructionOverlay o = InstructionScreen(player, "LearnMore", "Learn more about this topic", PhilosopherIntro, openButton, false);
+        InstructionOverlay o = InstructionScreen(player, "LearnMore", "Lue lisää aiheesta", "Learn more about this topic", PhilosopherIntroFi, PhilosopherIntro, openButton, false);
         Transform panel = o.panel.transform;
         TMP_Text body = null;
         foreach (var t in panel.GetComponentsInChildren<TMP_Text>(true)) if (t.name == "Body") body = t;
@@ -48,6 +77,8 @@ public static partial class EthicsSceneBuilder
         pp.body = body;
         pp.overlay = o;
         pp.intro = PhilosopherIntro;
+        pp.introFi = PhilosopherIntroFi;
+        pp.textsFi = PhilosopherTextsFi;
         pp.texts = PhilosopherTexts;
         pp.buttons = new MenuButton[PhilosopherNames.Length];
         Material m = Mat("PhilosopherButton", new Color(0.2f, 0.3f, 0.5f));
@@ -60,6 +91,6 @@ public static partial class EthicsSceneBuilder
             pp.buttons[i] = b;
         }
         TMP_Text ok = o.okButton.GetComponentInChildren<TMP_Text>();
-        if (ok) ok.text = "Close";
+        if (ok) Localize(ok, "Sulje", "Close");
     }
 }

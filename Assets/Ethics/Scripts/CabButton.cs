@@ -60,7 +60,7 @@ public class CabButton : Interactive
         if (kind == Kind.Horn && horn) { horn.Stop(); horn.Play(); }
         if (kind == Kind.Brake && display)
         {
-            display.text = "<color=#ff3030>BRAKES: FAIL</color>";
+            display.text = Loc.T("<color=#ff3030>JARRUT: VIKA</color>", "<color=#ff3030>BRAKES: FAIL</color>");
             failShown = true;
             Debug.Log("[Ethics] Emergency brake pressed (no effect)");
         }

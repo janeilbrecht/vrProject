@@ -97,21 +97,33 @@ public static partial class EthicsSceneBuilder
         menu.gameObject.AddComponent<FacePlayer>();   // keeps facing you while you walk around
         MakeBirds(null, 6, new Vector3(0, 0, 0), 30f, 45f, false);
         Prim(PrimitiveType.Cube, "Board", menu, new Vector3(0, 0, 0.06f), new Vector3(3.1f, 3.1f, 0.05f), boardMat, true);
-        Text("Title", menu, new Vector3(0, 1.85f, 0), new Vector2(3.2f, 0.45f), "Trolley Station – choose a level", Color.white, 3f);
+        LText("Title", menu, new Vector3(0, 1.85f, 0), new Vector2(3.2f, 0.45f), "Rautatieasema – valitse taso", "Trolley Station – choose a level", Color.white, 3f);
         var titles = new List<string>(LevelTitles);
         var scenes = new List<string>(LevelSceneNames);
         while (titles.Count < 9) { titles.Add("Level " + (titles.Count + 1) + "\nlocked"); scenes.Add(null); }
         Grid(menu, titles.ToArray(), scenes.ToArray());
-        Tile(menu, "Back", new Vector3(-2.3f, -1.0f, 0), 0.6f, "Back to\nmenu", "Selection");
+        for (int i = 0; i < 9; i++)
+        {
+            Transform tile = menu.Find("Tile " + (i + 1));
+            string fi = i < LevelTitlesFi.Length ? LevelTitlesFi[i] : "Taso " + (i + 1) + "\nlukittu";
+            if (tile) LocalizeLabel(tile, fi, titles[i]);
+        }
+        Tile(menu, "Back", new Vector3(-2.3f, -1.0f, 0), 0.6f, "Back to\nclassroom", currentClassroom);
+        LocalizeLabel(menu.Find("Back"), "Takaisin\nluokkaan", "Back to\nclassroom");
         MenuButton learn = MakeMenuButton(menu, "LearnMore", new Vector3(-2.35f, 0.25f, 0), "Learn more\nabout this\ntopic", Mat("LearnButton", new Color(0.15f, 0.42f, 0.3f)), MenuButton.Action.Custom, null, 0.85f);
         learn.normalColor = new Color(0.15f, 0.42f, 0.3f);
         learn.hoverColor = new Color(0.3f, 0.75f, 0.5f);
+        LocalizeLabel(learn, "Lue lisää\naiheesta", "Learn more\nabout this\ntopic");
         MenuButton help = MakeMenuButton(menu, "InstructionsButton", new Vector3(0, -1.9f, 0), "Instructions", Mat("HelpButton", new Color(0.45f, 0.12f, 0.1f)), MenuButton.Action.Custom, null, 1.1f);
         help.normalColor = new Color(0.45f, 0.12f, 0.1f);
         help.hoverColor = new Color(0.85f, 0.3f, 0.2f);
+        LocalizeLabel(help, "Ohjeet", "Instructions");
 
         Transform player = Rig(new Vector3(0, PlatformHeight, 0));
-        InstructionScreen(player, "Trolley", "The Trolley Problem",
+        InstructionScreen(player, "Trolley", "Raitiovaunuongelma", "The Trolley Problem",
+            "Onko yksi elämä arvokkaampi kuin kaksi? Saako jonkun tappaa, jos sillä pelastaa useampia? Riippuuko se tilanteesta?\n\n" +
+            "Seuraavissa tilanteissa sinä päätät, kuka elää ja kuka kuolee – mutta kaikkia et voi koskaan pelastaa.\n\n" +
+            "Vedä vipua vaihtaaksesi raidetta, tai älä tee mitään ja katso, mitä tapahtuu.\n<b>Sinä päätät!</b>",
             "Is one life worth more than two? Is it okay to kill somebody to save several others? Does it depend on the situation?\n\n" +
             "In the following scenarios you are in control and must decide who lives and who dies – but you can never save everybody.\n\n" +
             "Pull the lever to switch the track, or do nothing and just watch what happens.\n<b>You decide!</b>", help, true);

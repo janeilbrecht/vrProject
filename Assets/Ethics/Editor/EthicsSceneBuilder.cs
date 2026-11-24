@@ -18,7 +18,11 @@ public static partial class EthicsSceneBuilder
     const string Root = "Assets/Ethics";
     const string MatDir = Root + "/Materials";
     const string SceneDir = Root + "/Scenes";
-    const string SelectionPath = "Assets/Selection.unity";
+    const string SelectionPath = "Assets/Trolley Classroom.unity";   // (the old single classroom was split into two)
+    const string TrolleyClassroom = "Trolley Classroom", FishingClassroom = "Fishing Classroom";
+    static string ClassroomPath(string name) => "Assets/" + name + ".unity";
+    /// The classroom the "back" buttons lead to; set while building each game's scenes.
+    static string currentClassroom = TrolleyClassroom;
     const string StationPath = SceneDir + "/TrainStation.unity";
     const string Level1Path = SceneDir + "/Level_Trolley1.unity";
     const string InteractorPath = "Assets/CardboardInteract/Interactor.prefab";
@@ -43,11 +47,16 @@ public static partial class EthicsSceneBuilder
         EnsureFolder(SceneDir);
         CommonMaterials();
 
-        BuildSelection();
+        BuildClassroom(TrolleyClassroom);
+        BuildClassroom(FishingClassroom);
+        currentClassroom = TrolleyClassroom;
         BuildStation();
         BuildLevels();
-        BuildFishing();
         BuildHospital();
+        currentClassroom = FishingClassroom;
+        BuildFishing();
+        BuildFishing2();
+        currentClassroom = TrolleyClassroom;
         UpdateBuildSettings();
         AssetDatabase.SaveAssets();
 
@@ -478,6 +487,26 @@ public static partial class EthicsSceneBuilder
         return tmp;
     }
 
+    /// Text with a Finnish and an English version (Finnish is the default; see Loc / LocText).
+    static TextMeshPro LText(string name, Transform parent, Vector3 pos, Vector2 size, string fi, string en, Color color, float maxFontSize)
+    {
+        TextMeshPro t = Text(name, parent, pos, size, fi, color, maxFontSize);
+        Localize(t, fi, en);
+        return t;
+    }
+
+    static void Localize(TMP_Text t, string fi, string en)
+    {
+        if (t == null) return;
+        t.text = fi;
+        LocText l = t.GetComponent<LocText>() ?? t.gameObject.AddComponent<LocText>();
+        l.fi = fi;
+        l.en = en;
+    }
+
+    /// Localizes the label of a button or tile.
+    static void LocalizeLabel(Component c, string fi, string en) => Localize(c.GetComponentInChildren<TMP_Text>(true), fi, en);
+
     static Vector3[] Lift(Vector3[] pts)
     {
         var r = new Vector3[pts.Length];
@@ -521,19 +550,38 @@ public static partial class EthicsSceneBuilder
         AssetDatabase.CreateFolder(path.Substring(0, slash), path.Substring(slash + 1));
     }
 
+    static readonly string[] TrolleyScenes = { "Assets/Trolley Classroom.unity", StationPath, LevelPath("Level1_ControlRoom"), LevelPath("Level2_Platform"), LevelPath("Level3_Cab"), LevelPath("Level4_OnTheTrack") };
+    static readonly string[] FishingScenes = { "Assets/Fishing Classroom.unity", LevelPath("Fishing_Lake") };
+    static readonly string[] Fishing2AppScenes = { "Assets/Max Fishing Classroom.unity", LevelPath("MaxFishing_Lake"), LevelPath("MaxFishing_Sea"), LevelPath("MaxFishing_River") };
+
+    /// Keeps the build list as it is (which app is enabled is chosen with Ethics > Build settings: ...), only adds missing scenes.
     static void UpdateBuildSettings()
     {
-        var list = new List<EditorBuildSettingsScene>
-        {
-            new EditorBuildSettingsScene(SelectionPath, true),
-            new EditorBuildSettingsScene(StationPath, true),
-        };
-        foreach (string lvl in LevelSceneNames) list.Add(new EditorBuildSettingsScene(LevelPath(lvl), true));
-        list.Add(new EditorBuildSettingsScene(LevelPath(FishingScene), true));
-        if (System.IO.File.Exists(LevelPath(HospitalScene))) list.Add(new EditorBuildSettingsScene(LevelPath(HospitalScene), true));
-        foreach (EditorBuildSettingsScene s in EditorBuildSettings.scenes)
-            if (!list.Exists(x => x.path == s.path))
-                list.Add(new EditorBuildSettingsScene(s.path, false));   // keep old scenes, but disabled
+        var list = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
+        list.RemoveAll(x => !System.IO.File.Exists(x.path));   // scenes that were renamed or removed
+        foreach (string p in TrolleyScenes) if (!list.Exists(x => x.path == p)) list.Add(new EditorBuildSettingsScene(p, true));
+        foreach (string p in FishingScenes) if (!list.Exists(x => x.path == p)) list.Add(new EditorBuildSettingsScene(p, false));
+        foreach (string p in Fishing2AppScenes) if (!list.Exists(x => x.path == p)) list.Add(new EditorBuildSettingsScene(p, false));
         EditorBuildSettings.scenes = list.ToArray();
+    }
+
+    [MenuItem("Ethics/Build settings: Trolley app")]
+    static void BuildSettingsTrolley() => SetApp(TrolleyScenes);
+
+    [MenuItem("Ethics/Build settings: Fishing app")]
+    static void BuildSettingsFishing() => SetApp(FishingScenes);
+
+    [MenuItem("Ethics/Build settings: Max Fishing app")]
+    static void BuildSettingsFishing2() => SetApp(Fishing2AppScenes);
+
+    /// Only this app's scenes enabled, its classroom first (the start scene of the build).
+    static void SetApp(string[] scenes)
+    {
+        var list = new List<EditorBuildSettingsScene>();
+        foreach (string p in scenes) list.Add(new EditorBuildSettingsScene(p, true));
+        foreach (EditorBuildSettingsScene s in EditorBuildSettings.scenes)
+            if (!list.Exists(x => x.path == s.path)) list.Add(new EditorBuildSettingsScene(s.path, false));
+        EditorBuildSettings.scenes = list.ToArray();
+        Debug.Log("[Ethics] Build settings: " + System.IO.Path.GetFileNameWithoutExtension(scenes[0]) + " app (start scene first)");
     }
 }

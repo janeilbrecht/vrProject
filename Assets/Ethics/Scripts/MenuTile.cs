@@ -6,6 +6,7 @@ using UnityEngine;
 public class MenuTile : Interactive
 {
     public string targetScene;
+    public int fishingMode = -1;          // fishing classroom: 0 = ethical mode, 1 = free mode
     public Renderer face;
     public Color normalColor = new Color(0.25f, 0.45f, 0.85f);
     public Color hoverColor = new Color(0.35f, 0.7f, 1f);
@@ -31,6 +32,7 @@ public class MenuTile : Interactive
     public new void Interact()
     {
         if (string.IsNullOrEmpty(targetScene) || FadeScreen.IsBusy) return;
+        if (fishingMode >= 0) GameSettings.FishingFreeMode = fishingMode == 1;
         FadeScreen.LoadScene(targetScene);
     }
 }

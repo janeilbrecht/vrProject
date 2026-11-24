@@ -81,6 +81,7 @@ public static partial class EthicsSceneBuilder
 
         HospitalGame game = new GameObject("HospitalGame").AddComponent<HospitalGame>();
         game.nurse = nurse;
+        game.returnScene = TrolleyClassroom;
         game.nurseIntro = V("Nurse_Intro"); game.nurseAlarm = V("Nurse_Alarm"); game.nurseChosen = V("Nurse_Chosen");
         game.nurseIntroText = NurseIntroText; game.nurseAlarmText = NurseAlarmText; game.nurseChosenText = NurseChosenText;
         game.patients = new[] { walter, lena };

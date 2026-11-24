@@ -25,6 +25,7 @@ public static partial class EthicsSceneBuilder
     static string LevelPath(string scene) => SceneDir + "/" + scene + ".unity";
 
     static readonly string[] LevelTitles = { "Level 1\nControl room", "Level 2\nPlatform", "Level 3\nDriver's cab", "Level 4\nOn the track" };
+    static readonly string[] LevelTitlesFi = { "Taso 1\nValvomo", "Taso 2\nLaituri", "Taso 3\nOhjaamo", "Taso 4\nRaiteilla" };
     static readonly string[] LevelSceneNames = { Level1Scene, Level2Scene, Level3Scene, Level4Scene };
 
     static void BuildLevels()
@@ -55,11 +56,33 @@ public static partial class EthicsSceneBuilder
         };
     }
 
+    /// Smooth S-shaped switch curve from a to b (no kink where the branch leaves the straight track),
+    /// so the train – and you in the driver's cab – turns smoothly instead of jerking left and right.
+    static Vector3[] SCurve(Vector3 a, Vector3 b, int n)
+    {
+        var pts = new Vector3[n + 1];
+        for (int i = 0; i <= n; i++)
+        {
+            float t = i / (float)n;
+            float k = t * t * (3f - 2f * t);   // smoothstep: zero slope at both ends
+            pts[i] = new Vector3(Mathf.Lerp(a.x, b.x, k), Mathf.Lerp(a.y, b.y, t), Mathf.Lerp(a.z, b.z, t));
+        }
+        return pts;
+    }
+
+    /// Branch path with the switch part replaced by the smooth curve.
+    static Vector3[] Smooth(Vector3[] branch)
+    {
+        var list = new List<Vector3>(SCurve(branch[0], branch[1], 16));
+        for (int i = 2; i < branch.Length; i++) list.Add(branch[i]);
+        return list.ToArray();
+    }
+
     static void BuildJunctionTracks(Junction j, float sleeperRange)
     {
         BuildLongTrack("Track approach", j.Point.x, j.Point.z, Mathf.Max(j.approach[0].z, WorldHalfLength), sleeperRange);
-        BuildTrack("Track main (switch)", new[] { j.main[0], j.main[1] });
-        BuildTrack("Track side (switch)", new[] { j.side[0], j.side[1] });
+        BuildTrack("Track main (switch)", SCurve(j.main[0], j.main[1], 16));
+        BuildTrack("Track side (switch)", SCurve(j.side[0], j.side[1], 16));
         BuildLongTrack("Track main (2 people)", j.main[1].x, j.main[2].z, j.main[1].z, sleeperRange);
         BuildLongTrack("Track side (1 person)", j.side[1].x, j.side[2].z, j.side[1].z, sleeperRange);
     }
@@ -69,8 +92,8 @@ public static partial class EthicsSceneBuilder
         GameObject go = parts == null || parts.Length == 0 ? new GameObject("Train") : MakeTrain("Train", parts);
         TrolleyTrain t = go.AddComponent<TrolleyTrain>();
         t.approachPath = Lift(j.approach);
-        t.mainBranch = Lift(j.main);
-        t.sideBranch = Lift(j.side);
+        t.mainBranch = Lift(Smooth(j.main));
+        t.sideBranch = Lift(Smooth(j.side));
         t.speed = speed;
         t.acceleration = acceleration;
         go.transform.SetPositionAndRotation(t.approachPath[0], Quaternion.LookRotation(Vector3.back));
@@ -103,7 +126,7 @@ public static partial class EthicsSceneBuilder
         LeverInteractable l = MakeLever(pos, Mat("LeverBase", new Color(0.25f, 0.25f, 0.28f)), Mat("LeverKnob", new Color(0.8f, 0.1f, 0.1f)));
         l.transform.localScale = Vector3.one * scale;
         TMP_Text t = l.GetComponentInChildren<TMP_Text>();
-        if (t) { t.text = label; t.fontSizeMax = 2f * Mathf.Min(1f, scale + 0.2f); t.rectTransform.sizeDelta = new Vector2(1.2f, 0.25f); }
+        if (t) { t.text = label; t.fontSizeMax = 2f * Mathf.Min(1f, scale + 0.2f); t.rectTransform.sizeDelta = new Vector2(1.2f, 0.25f); Localize(t, label.Replace("SWITCH", "VAIHDE"), label); }
         return l;
     }
 
@@ -163,6 +186,7 @@ public static partial class EthicsSceneBuilder
             TextMeshPro mt = Text("MonitorText", room, new Vector3(x, 1.15f, 1.225f), new Vector2(0.55f, 0.35f),
                 x < -0.5f ? "SIGNALS\nJ5  OK\nJ6  OK\n<color=#ff4040>J7  ALERT</color>" : "TRAIN 42\nspeed 43 km/h\n<color=#ff4040>BRAKES: FAIL</color>",
                 new Color(0.3f, 1f, 0.4f), 0.4f);
+            Localize(mt, x < -0.5f ? "OPASTIMET\nJ5  OK\nJ6  OK\n<color=#ff4040>J7  HÄLYTYS</color>" : "JUNA 42\nnopeus 43 km/h\n<color=#ff4040>JARRUT: VIKA</color>", mt.text);
             mt.alignment = TextAlignmentOptions.Left;
         }
 
@@ -192,8 +216,10 @@ public static partial class EthicsSceneBuilder
         cs.mainLine = ScreenPolyline(screen, cs, j.main, Mat("CR_MainLine", Color.green));
         cs.sideLine = ScreenPolyline(screen, cs, j.side, Mat("CR_SideLine", Color.grey));
         TextMeshPro jl = Text("JunctionLabel", screen, cs.Map(j.Point) + new Vector3(0, 0.16f, -0.01f), new Vector2(0.6f, 0.12f), "J7", Color.white, 0.6f);
-        Text("MainLabel", screen, cs.Map(j.main[2]) + new Vector3(-0.15f, -0.1f, -0.01f), new Vector2(0.5f, 0.12f), "MAIN", Color.white, 0.5f);
-        Text("SideLabel", screen, cs.Map(j.side[2]) + new Vector3(-0.15f, 0.1f, -0.01f), new Vector2(0.5f, 0.12f), "SIDE", Color.white, 0.5f);
+        Text("MainLabel", screen, cs.Map(j.main[2]) + new Vector3(-0.15f, -0.1f, -0.01f), new Vector2(0.5f, 0.12f), "MAIN", Color.white, 0.5f).gameObject.name = "MainLabel";
+        Localize(screen.Find("MainLabel").GetComponent<TMP_Text>(), "PÄÄ", "MAIN");
+        Text("SideLabel", screen, cs.Map(j.side[2]) + new Vector3(-0.15f, 0.1f, -0.01f), new Vector2(0.5f, 0.12f), "SIDE", Color.white, 0.5f).gameObject.name = "SideLabel";
+        Localize(screen.Find("SideLabel").GetComponent<TMP_Text>(), "SIVU", "SIDE");
 
         var markers = new List<Renderer>();
         for (int i = 0; i < people.Count; i++)
@@ -226,6 +252,15 @@ public static partial class EthicsSceneBuilder
             "<b>Radio:</b> Two workers are trapped on the main track.",
             "<b>Radio:</b> One worker is on the side track.",
             "<b>Radio:</b> Use the lever on your desk to switch the junction. Decide now!",
+        };
+        lvl.subtitlesFi = new[]
+        {
+            "<b>Radio:</b> Ohjauskeskus, hätätilanne!",
+            "<b>Radio:</b> Junan 42 jarrut ovat pettäneet, eikä se pysty pysähtymään.",
+            "<b>Radio:</b> Juna on matkalla kohti vaihdetta 7.",
+            "<b>Radio:</b> Pääraiteella on kaksi työntekijää jumissa.",
+            "<b>Radio:</b> Sivuraiteella on yksi työntekijä.",
+            "<b>Radio:</b> Käännä vaihde pöydälläsi olevalla vivulla. Päätä nyt!",
         };
         lvl.subtitleTimes = new[] { 0f, 2.4f, 6.0f, 8.4f, 11.3f, 13.5f };
 
@@ -286,7 +321,10 @@ public static partial class EthicsSceneBuilder
         Junction j = MakeJunction(7.3f, 2f, zStart, 72f, 60f, -WorldHalfLength + 10f);
         BuildJunctionTracks(j, 75f);
         foreach (DepartureBoard db in env.GetComponentsInChildren<DepartureBoard>())
+        {
             db.fixedStatus = "<color=#ff4040>DANGER – clear tracks 2 and 3 immediately!</color>";
+            db.fixedStatusFi = "<color=#ff4040>VAARA – poistukaa heti raiteilta 2 ja 3!</color>";
+        }
         FinishStationStatics(env);
         return j;
     }
@@ -309,6 +347,7 @@ public static partial class EthicsSceneBuilder
         TextMeshPro info = InfoBooth(null, new Vector3(-2f, PlatformHeight, 5.2f), new Vector3(0, PlatformHeight, 0), 2.4f, 1.2f, 1.1f, 2f);
         TrolleyLevel lvl = LevelLogic(Level2Scene, train, lever, people, info,
             "Brake failure! The train coming in on track 2 cannot stop.\nThe lever switches it to track 3.", 7f);
+        lvl.introTextFi = "Jarruvika! Raiteelle 2 saapuva juna ei pysty pysähtymään.\nVipu kääntää sen raiteelle 3.";
         lvl.scaresBystanders = true;
         lvl.blood = MakeBlood();
 
@@ -360,6 +399,7 @@ public static partial class EthicsSceneBuilder
         Prim(PrimitiveType.Cube, "Screen", disp, new Vector3(0, -0.02f, -0.006f), new Vector3(0.92f, 0.4f, 0.01f), Mat("DisplayScreen", new Color(0.03f, 0.06f, 0.1f)));
         Prim(PrimitiveType.Cube, "Header", disp, new Vector3(0, 0.205f, -0.006f), new Vector3(0.92f, 0.05f, 0.012f), Mat("DisplayHeader", new Color(0.75f, 0.1f, 0.08f)));
         TextMeshPro hdr = Text("HeaderText", disp, new Vector3(0, 0.205f, -0.014f), new Vector2(0.88f, 0.045f), "<b>DRIVER INFORMATION</b>", Color.white, 0.3f);
+        Localize(hdr, "<b>KULJETTAJAN TIEDOT</b>", "<b>DRIVER INFORMATION</b>");
         hdr.alignment = TextAlignmentOptions.Left;
         TextMeshPro info = Text("InfoText", disp, new Vector3(0, -0.02f, -0.014f), new Vector2(0.86f, 0.36f), "", new Color(0.85f, 0.95f, 1f), 0.42f);
         info.alignment = TextAlignmentOptions.Left;
@@ -373,6 +413,7 @@ public static partial class EthicsSceneBuilder
 
         TrolleyLevel lvl = LevelLogic(Level3Scene, train, lever, people, info,
             "You are driving train 42 into the station.\n<color=#ff6050><b>The brakes have failed!</b></color>\nThe SWITCH lever on your desk sends the train to track 3.", 7f);
+        lvl.introTextFi = "Ajat junaa 42 asemalle.\n<color=#ff6050><b>Jarrut ovat pettäneet!</b></color>\nPöydälläsi oleva VAIHDE-vipu ohjaa junan raiteelle 3.";
         lvl.scaresBystanders = true;
         lvl.playerRidesTrain = true;
         lvl.blood = MakeBlood();
@@ -383,7 +424,7 @@ public static partial class EthicsSceneBuilder
         player.localRotation = Quaternion.identity;
         // smaller and lower, so the menu fits under the cab roof
         FloatingMenuFollow menu = player.GetComponentInChildren<FloatingMenuFollow>();
-        menu.offset = new Vector3(-0.95f, -0.05f, 0.1f);   // to your left, next to the side window: keeps the windscreen and the info display free
+        menu.offset = new Vector3(0f, 0f, -0.85f);   // behind you inside the cab: keeps the windscreen and the info display free
         menu.follow = 1000f;   // the cab moves fast: no lag, or the menu trails behind
         menu.transform.localScale = Vector3.one * 0.6f;
 
@@ -436,6 +477,7 @@ public static partial class EthicsSceneBuilder
         Prim(PrimitiveType.Cube, "RightScreen", cab, rp, new Vector3(0.45f, 0.26f, 0.01f), panel, rot: tilt);
         TextMeshPro status = Text("RightStatus", cab, rp + tilt * Vector3.back * 0.008f, new Vector2(0.42f, 0.25f),
             "LINE 42\nSIGNAL J7: <color=#ff4040>!</color>\nDOORS: CLOSED", new Color(0.4f, 0.9f, 1f), 0.35f);
+        Localize(status, "LINJA 42\nOPASTIN J7: <color=#ff4040>!</color>\nOVET: KIINNI", "LINE 42\nSIGNAL J7: <color=#ff4040>!</color>\nDOORS: CLOSED");
         status.transform.localRotation = tilt;
         status.alignment = TextAlignmentOptions.Left;
 
@@ -444,6 +486,7 @@ public static partial class EthicsSceneBuilder
         Prim(PrimitiveType.Cube, "BrakeScreenFrame", cab, bp, new Vector3(0.46f, 0.25f, 0.012f), Mat("CabPanelFrame", new Color(0.3f, 0.31f, 0.33f)), rot: tilt);
         GameObject bscreen = Prim(PrimitiveType.Cube, "BrakeScreen", cab, bp + tilt * Vector3.back * 0.004f, new Vector3(0.42f, 0.21f, 0.01f), Mat("BrakeScreenOff", new Color(0.02f, 0.03f, 0.04f)), rot: tilt);
         TextMeshPro brakeText = Text("BrakeText", cab, bp + tilt * Vector3.back * 0.011f, new Vector2(0.4f, 0.19f), "<color=#5a6a70>BRAKE SYSTEM</color>", Color.white, 0.45f);
+        Localize(brakeText, "<color=#5a6a70>JARRUJÄRJESTELMÄ</color>", "<color=#5a6a70>BRAKE SYSTEM</color>");
         brakeText.transform.localRotation = tilt;
         brakeText.fontStyle = FontStyles.Bold;
 
@@ -476,6 +519,7 @@ public static partial class EthicsSceneBuilder
         cb.display = display;
         cb.cap = cap.GetComponent<Renderer>();
         cb.interactModeOverride = InteractMode.Press;
+        Localize(t, label == "HORN" ? "TORVI" : label == "EMERGENCY\nBRAKE" ? "HÄTÄ-\nJARRU" : label, label);
     }
 
     static Material GlowMat(string name, Color c)
@@ -497,14 +541,25 @@ public static partial class EthicsSceneBuilder
         "Did it make a difference now that it was about YOU?\n\nThink about it.",
     };
 
+    static readonly string[] ReflectionTextsFi =
+    {
+        "Miksi teit tuon päätöksen?\nOlisiko se ollut erilainen, jos olisit nähnyt raiteilla makaavat ihmiset?\n\nKeskustelkaa siitä luokassa ja jatka seuraavalle tasolle, kun olette valmiita.",
+        "Mikä oli erilaista kuin tasolla 1? Teitkö erilaisen valinnan?\nOlisiko se erilainen, jos olisit vielä enemmän mukana tapahtumissa?\n\nMieti sitä, keskustelkaa luokassa ja jatka sitten seuraavalle tasolle.",
+        "Muuttuiko nyt jokin? Teitkö erilaisen valinnan kuin aiemmin?\n\nMieti sitä ja jatka seuraavalle tasolle.",
+        "Oliko sillä merkitystä, että nyt kyse oli SINUSTA?\n\nMieti sitä.",
+    };
+
     static void Reflection(TrolleyLevel lvl, Transform player, int level)
     {
-        InstructionOverlay o = InstructionScreen(player, "Reflection" + level, "Level " + level + " – think about it", ReflectionTexts[level - 1], null, false);
+        InstructionOverlay o = InstructionScreen(player, "Reflection" + level, "Taso " + level + " – mieti hetki", "Level " + level + " – think about it",
+                                                 ReflectionTextsFi[level - 1], ReflectionTexts[level - 1], null, false);
+        lvl.reflectionFi = ReflectionTextsFi[level - 1];
+        lvl.reflectionEn = ReflectionTexts[level - 1];
         TMP_Text label = o.okButton.GetComponentInChildren<TMP_Text>();
-        if (label) label.text = level < 4 ? "Next level" : "Back to the station";
-        WidenButton(o.okButton, level < 4 ? 0.8f : 1.1f);
+        if (label) Localize(label, "Takaisin tason valintaan", "Back to level select");
+        WidenButton(o.okButton, 1.25f);
         lvl.reflection = o;
-        lvl.nextScene = level < LevelSceneNames.Length ? LevelSceneNames[level] : "TrainStation";
+        lvl.nextScene = "TrainStation";   // always back to the level select
     }
 
     /// Makes a MakeMenuButton wider (face, label and collider), without stretching the text.
@@ -592,6 +647,7 @@ public static partial class EthicsSceneBuilder
         TextMeshPro info = InfoBooth(null, new Vector3(12.6f, PlatformHeight, 6f), me, 2.6f, 1.3f, 1.0f, 2.2f);
         TrolleyLevel lvl = LevelLogic(Level4Scene, train, lever, people, info,
             "You are lying on track 3.\nA runaway train is heading for the two people on track 2.\nIf you pull the lever, it switches to YOUR track.", 7f);
+        lvl.introTextFi = "Makaat raiteella 3.\nKarannut juna on matkalla kohti kahta ihmistä raiteella 2.\nJos vedät vipua, juna kääntyy SINUN raiteellesi.";
         lvl.playerFigure = playerFigure;
         lvl.scaresBystanders = true;
         lvl.blood = MakeBlood();
@@ -601,6 +657,8 @@ public static partial class EthicsSceneBuilder
         player.position = me + Vector3.up * LyingEyeHeight;   // eyes just above the rails: you are lying on the track
         LyingBody(me);
         LanePointers(j, lever);
+        FloatingMenuFollow lyingMenu = player.GetComponentInChildren<FloatingMenuFollow>();
+        if (lyingMenu) lyingMenu.offset = new Vector3(0f, 0.35f, -1.4f);   // lying low: lift it a bit so it isn't in the gravel
         Reflection(lvl, player, 4);
         EditorSceneManager.SaveScene(scene, LevelPath(Level4Scene));
     }

@@ -97,6 +97,7 @@ public class TrolleyTrain : MonoBehaviour
             }
         }
 
-        transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(moveDir), 6f * Time.deltaTime);
+        // follow the (smooth) track direction; frame-rate independent smoothing, so there is no wobble at 60 or 120 fps
+        transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(moveDir), 1f - Mathf.Exp(-12f * Time.deltaTime));
     }
 }

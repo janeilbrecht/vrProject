@@ -50,6 +50,8 @@ public class InstructionOverlay : MonoBehaviour
         Vector3 f = cam.transform.forward; f.y = 0f;
         if (f.sqrMagnitude < 0.01f) f = Vector3.forward;
         f.Normalize();
+        // the panel moves with the player (e.g. inside the moving train in level 3), so it never gets left behind
+        if (cam.transform.parent) panel.transform.SetParent(cam.transform.parent, true);
         panel.transform.position = cam.transform.position + f * distance;
         panel.transform.rotation = Quaternion.LookRotation(f);
         panel.SetActive(true);

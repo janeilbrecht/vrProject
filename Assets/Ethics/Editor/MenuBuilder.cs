@@ -90,7 +90,12 @@ public static partial class EthicsSceneBuilder
 
     /// Dark full-view instruction screen (see InstructionOverlay). Returns the overlay; openButton is optional.
     static InstructionOverlay InstructionScreen(Transform player, string key, string title, string body, MenuButton openButton, bool openOnFirstVisit)
+        => InstructionScreen(player, key, title, title, body, body, openButton, openOnFirstVisit);
+
+    /// Finnish + English version (Finnish is the default language).
+    static InstructionOverlay InstructionScreen(Transform player, string key, string titleFi, string titleEn, string bodyFi, string bodyEn, MenuButton openButton, bool openOnFirstVisit)
     {
+        string title = titleFi, body = bodyFi;
         Camera cam = player.GetComponentInChildren<Camera>();
         GameObject root = new GameObject("Instructions (" + key + ")");
         InstructionOverlay o = root.AddComponent<InstructionOverlay>();
@@ -98,10 +103,10 @@ public static partial class EthicsSceneBuilder
         panel.transform.SetParent(root.transform, false);
 
         Material line = Mat("InstrLine", new Color(0.75f, 0.2f, 0.15f));
-        TextMeshPro t = Text("Title", panel.transform, new Vector3(0, 0.78f, 0), new Vector2(2.6f, 0.3f), title, new Color(0.95f, 0.45f, 0.35f), 2.6f);
+        TextMeshPro t = LText("Title", panel.transform, new Vector3(0, 0.78f, 0), new Vector2(2.6f, 0.3f), titleFi, titleEn, new Color(0.95f, 0.45f, 0.35f), 2.6f);
         t.fontStyle = FontStyles.Bold;
         Prim(PrimitiveType.Cube, "Line", panel.transform, new Vector3(0, 0.6f, 0.01f), new Vector3(2.4f, 0.008f, 0.005f), line);
-        TextMeshPro b = Text("Body", panel.transform, new Vector3(0, -0.05f, 0), new Vector2(2.5f, 1.2f), body, new Color(0.92f, 0.92f, 0.9f), 1.0f);
+        TextMeshPro b = LText("Body", panel.transform, new Vector3(0, -0.05f, 0), new Vector2(2.5f, 1.2f), bodyFi, bodyEn, new Color(0.92f, 0.92f, 0.9f), 1.0f);
         b.alignment = TextAlignmentOptions.Center;
         Prim(PrimitiveType.Cube, "Line", panel.transform, new Vector3(0, -0.72f, 0.01f), new Vector3(2.4f, 0.008f, 0.005f), line);
         MenuButton ok = MakeMenuButton(panel.transform, "OK", new Vector3(0, -0.98f, 0), "OK", Mat("InstrOk", new Color(0.45f, 0.12f, 0.1f)), MenuButton.Action.Custom, null, 0.5f);
@@ -128,22 +133,24 @@ public static partial class EthicsSceneBuilder
 
         Transform menu = new GameObject("FloatingMenu (behind you)").transform;
         menu.SetParent(player, false);
-        // floats up and to the left, follows you and turns towards you (see FloatingMenuFollow)
+        // floats behind you (relative to the scene forward), follows you and turns towards you (see FloatingMenuFollow)
         FloatingMenuFollow follow = menu.gameObject.AddComponent<FloatingMenuFollow>();
         follow.player = player;
         follow.head = head;
-        follow.offset = new Vector3(-1.05f, 0.85f, 0.75f);
-        menu.position = head.position + player.rotation * follow.offset;
+        follow.offset = new Vector3(0f, 0.1f, -1.4f);   // behind you, relative to the scene forward
+        menu.position = head.position + Quaternion.Euler(0, player.eulerAngles.y, 0) * follow.offset;
         menu.rotation = Quaternion.LookRotation(menu.position - head.position);
 
         Prim(PrimitiveType.Cube, "Panel", menu, new Vector3(0, 0, 0.03f), new Vector3(1.45f, 0.62f, 0.02f), panel, true);
-        Text("Title", menu, new Vector3(0, 0.22f, -0.01f), new Vector2(1.3f, 0.12f), "Menu", Color.white, 0.9f);
+        LText("Title", menu, new Vector3(0, 0.22f, -0.01f), new Vector2(1.3f, 0.12f), "Valikko", "Menu", Color.white, 0.9f);
 
-        MakeMenuButton(menu, "LevelSelect", new Vector3(-0.47f, -0.05f, 0), firstLabel, buttonMat, MenuButton.Action.LoadScene, firstScene);
-        MakeMenuButton(menu, "GameSelect", new Vector3(0f, -0.05f, 0), "Game\nselect", buttonMat, MenuButton.Action.LoadScene, "Selection");
+        MenuButton first = MakeMenuButton(menu, "LevelSelect", new Vector3(-0.47f, -0.05f, 0), firstLabel, buttonMat, MenuButton.Action.LoadScene, firstScene);
+        LocalizeLabel(first, FinnishMenuLabel(firstLabel), firstLabel);
+        MenuButton back = MakeMenuButton(menu, "GameSelect", new Vector3(0f, -0.05f, 0), "Class-\nroom", buttonMat, MenuButton.Action.LoadScene, currentClassroom);
+        LocalizeLabel(back, "Luokka-\nhuone", "Class-\nroom");
         MenuButton gear = MakeMenuButton(menu, "Settings", new Vector3(0.47f, -0.05f, 0), "", buttonMat, MenuButton.Action.ToggleSettings, null);
         Gear(gear.transform, gearMat);
-        Text("Label", gear.transform, new Vector3(0, -0.105f, -0.04f), new Vector2(0.38f, 0.07f), "Settings", Color.white, 0.5f);
+        LText("Label", gear.transform, new Vector3(0, -0.105f, -0.04f), new Vector2(0.38f, 0.07f), "Asetukset", "Settings", Color.white, 0.5f);
 
         // settings: volume - / +
         GameObject settings = new GameObject("SettingsPanel");
@@ -151,7 +158,8 @@ public static partial class EthicsSceneBuilder
         settings.transform.localPosition = new Vector3(-1.3f, 0, 0);   // further to the left
         Prim(PrimitiveType.Cube, "Panel", settings.transform, new Vector3(0, -0.2f, 0.03f), new Vector3(1.0f, 0.8f, 0.02f), panel, true);
         // in case the Cardboard gear on the screen is hard to hit: scan the viewer's QR code from here
-        MakeMenuButton(settings.transform, "ScanViewer", new Vector3(0, -0.4f, 0), "Scan viewer\nQR code", buttonMat, MenuButton.Action.ScanViewer, null, 0.55f);
+        MenuButton scan = MakeMenuButton(settings.transform, "ScanViewer", new Vector3(0, -0.4f, 0), "Scan viewer\nQR code", buttonMat, MenuButton.Action.ScanViewer, null, 0.55f);
+        LocalizeLabel(scan, "Skannaa lasien\nQR-koodi", "Scan viewer\nQR code");
         TextMeshPro vol = Text("Volume", settings.transform, new Vector3(0, 0, -0.01f), new Vector2(0.36f, 0.3f), "Volume\n100 %", Color.white, 0.6f);
         MenuButton down = MakeMenuButton(settings.transform, "VolumeDown", new Vector3(-0.33f, 0, 0), "-", buttonMat, MenuButton.Action.VolumeDown, null, 0.26f);
         MenuButton up = MakeMenuButton(settings.transform, "VolumeUp", new Vector3(0.33f, 0, 0), "+", buttonMat, MenuButton.Action.VolumeUp, null, 0.26f);
@@ -159,6 +167,17 @@ public static partial class EthicsSceneBuilder
         up.volumeLabel = vol;
         gear.settingsPanel = settings;
         settings.SetActive(false);
+    }
+
+    static string FinnishMenuLabel(string en)
+    {
+        switch (en)
+        {
+            case "Level\nselect": return "Tason\nvalinta";
+            case "Class\nroom": return "Alkuun";
+            case "Restart\ngame": return "Aloita\nalusta";
+            default: return en;
+        }
     }
 
     static MenuButton MakeMenuButton(Transform parent, string name, Vector3 pos, string label, Material mat, MenuButton.Action action, string scene, float size = 0.4f)

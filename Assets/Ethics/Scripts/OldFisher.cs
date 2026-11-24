@@ -14,6 +14,7 @@ public class OldFisher : MonoBehaviour
     public TMP_Text subtitle;
     public GameObject subtitlePlate;
     [TextArea] public string[] lines;
+    [TextArea] public string[] linesFi;   // Finnish subtitles (the voice is English)
     public float travel = 28f, approachTime = 9f;
 
     Vector3 stopPos;
@@ -34,7 +35,8 @@ public class OldFisher : MonoBehaviour
         boat.gameObject.SetActive(true);
         if (subtitlePlate) subtitlePlate.SetActive(false);
         HideLowerLegs();
-        if (info) info.text = "Somebody is rowing towards you...";
+        if (info) info.text = Loc.T("Joku soutaa sinua kohti...", "Somebody is rowing towards you...");
+        string[] show = !Loc.English && linesFi != null && linesFi.Length == lines.Length ? linesFi : lines;
 
         for (float t = 0f; t < 1f; t += Time.deltaTime / approachTime)
         {
@@ -44,7 +46,8 @@ public class OldFisher : MonoBehaviour
         }
         boat.position = stopPos;
 
-        if (info) info.text = "<b>An old fisher</b> has stopped next to you <b>(on your right)</b>.\nListen to what he says.";
+        if (info) info.text = Loc.T("<b>Vanha kalastaja</b> on pysähtynyt viereesi <b>(oikealla)</b>.\nKuuntele, mitä hän sanoo.",
+                                    "<b>An old fisher</b> has stopped next to you <b>(on your right)</b>.\nListen to what he says.");
         if (animator) animator.SetBool("Talking", true);
         if (subtitlePlate) subtitlePlate.SetActive(true);
         int chars = 0;
@@ -52,10 +55,10 @@ public class OldFisher : MonoBehaviour
         float total = voice && voice.clip ? voice.clip.length : chars / 14f;
         if (voice && voice.clip) voice.Play();
         Debug.Log("[Ethics] Fishing: the old fisher warns the player");
-        foreach (string l in lines)
+        for (int i = 0; i < lines.Length; i++)
         {
-            if (subtitle) subtitle.text = l;
-            yield return new WaitForSeconds(total * l.Length / chars);
+            if (subtitle) subtitle.text = show[i];
+            yield return new WaitForSeconds(total * lines[i].Length / chars);   // timing follows the (English) voice
         }
         if (animator) animator.SetBool("Talking", false);
         yield return new WaitForSeconds(1.0f);

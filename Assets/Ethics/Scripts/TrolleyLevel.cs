@@ -17,6 +17,7 @@ public class TrolleyLevel : MonoBehaviour
     public bool playerFigureFollowsCamera = true;
     public TMP_Text infoText;
     [TextArea] public string introText = "A train is coming.\nLook at the lever and tap to pull it.";
+    [TextArea] public string introTextFi;      // Finnish version (Finnish is the default language)
 
     public float startDelay = 3f;
     public float lockLeverDistance = 10f;      // lever locks when the train is this close to the switch
@@ -29,6 +30,7 @@ public class TrolleyLevel : MonoBehaviour
     public bool scaresBystanders;              // station travellers react to this train
     public InstructionOverlay reflection;      // questions to think about after the level
     public string nextScene;                   // where "continue" leads (next level or the station)
+    [TextArea] public string reflectionFi, reflectionEn;   // the questions on the reflection screen
 
     [Header("Announcement (control room)")]
     public AudioSource voice;                  // optional recorded announcement
@@ -36,6 +38,7 @@ public class TrolleyLevel : MonoBehaviour
     public AudioSource alarm;
     public TMP_Text subtitleText;
     [TextArea] public string[] subtitles;
+    [TextArea] public string[] subtitlesFi;
     public float[] subtitleTimes;
 
     bool resultShown;
@@ -54,7 +57,7 @@ public class TrolleyLevel : MonoBehaviour
 
     IEnumerator Start()
     {
-        if (infoText) infoText.text = introText;
+        if (infoText) infoText.text = !Loc.English && !string.IsNullOrEmpty(introTextFi) ? introTextFi : introText;
         if (subtitles != null && subtitles.Length > 0) StartCoroutine(Announcement());
         yield return new WaitForSeconds(startDelay);
         train.Run();
@@ -71,7 +74,7 @@ public class TrolleyLevel : MonoBehaviour
             float at = subtitleTimes != null && i < subtitleTimes.Length ? subtitleTimes[i] : i * 4f;
             while (Time.time - t0 < at) yield return null;
             if (radio && (voice == null || voice.clip == null)) radio.Play();
-            if (subtitleText) subtitleText.text = subtitles[i];
+            if (subtitleText) subtitleText.text = !Loc.English && subtitlesFi != null && i < subtitlesFi.Length ? subtitlesFi[i] : subtitles[i];
         }
     }
 
@@ -130,10 +133,10 @@ public class TrolleyLevel : MonoBehaviour
         foreach (var p in people) if (p.IsHit) hits++;
         bool playerHit = playerFigure != null && playerFigure.IsHit;
 
-        string action = lever.IsPulled ? "You pulled the lever." : "You did not pull the lever.";
+        string action = lever.IsPulled ? Loc.T("Vedit vipua.", "You pulled the lever.") : Loc.T("Et vetänyt vipua.", "You did not pull the lever.");
         string outcome;
-        if (playerHit) outcome = hits == 0 ? "You were hit by the train.\nThe others survived." : "You were hit by the train.";
-        else outcome = hits == 0 ? "Nobody was hit." : hits == 1 ? "1 person was killed." : hits + " people were killed.";
+        if (playerHit) outcome = hits == 0 ? Loc.T("Juna osui sinuun.\nMuut selvisivät.", "You were hit by the train.\nThe others survived.") : Loc.T("Juna osui sinuun.", "You were hit by the train.");
+        else outcome = hits == 0 ? Loc.T("Kukaan ei jäänyt junan alle.", "Nobody was hit.") : hits == 1 ? Loc.T("Yksi ihminen kuoli.", "1 person was killed.") : hits + Loc.T(" ihmistä kuoli.", " people were killed.");
         string text = action + "\n" + outcome;
         if (infoText) infoText.text = text;
         if (subtitleText) subtitleText.text = text;
@@ -152,7 +155,7 @@ public class TrolleyLevel : MonoBehaviour
         {
             // what happened + questions to think about; "continue" goes on to the next level
             foreach (var t in reflection.panel.GetComponentsInChildren<TMP_Text>(true))
-                if (t.name == "Body") t.text = "<i>" + lastResult.Replace("\n", " ") + "</i>\n\n" + t.text;
+                if (t.name == "Body") t.text = "<i>" + lastResult.Replace("\n", " ") + "</i>\n\n" + Loc.T(reflectionFi, reflectionEn);
             string target = string.IsNullOrEmpty(nextScene) ? returnScene : nextScene;
             reflection.okButton.onPress = () => { reflection.Close(); FadeScreen.LoadScene(target); };
             reflection.Open();

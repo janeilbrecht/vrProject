@@ -50,11 +50,12 @@ public class ControlScreen : MonoBehaviour
 
         if (statusText && train)
         {
-            if (!train.Running && !train.PastJunction) statusText.text = "<color=#ff4040>BRAKE FAILURE</color>   Train 42";
+            if (!train.Running && !train.PastJunction) statusText.text = Loc.T("<color=#ff4040>JARRUVIKA</color>   Juna 42", "<color=#ff4040>BRAKE FAILURE</color>   Train 42");
             else if (train.Running && !train.PastJunction)
-                statusText.text = $"<color=#ff4040>BRAKE FAILURE</color>   {train.DistanceToJunction:F0} m to junction 7   " +
-                                  (lever.Locked ? "<color=#ffcc00>SWITCH LOCKED</color>" : side ? "Switch: SIDE TRACK" : "Switch: MAIN TRACK");
-            else statusText.text = side ? "Train on SIDE TRACK" : "Train on MAIN TRACK";
+                statusText.text = Loc.T($"<color=#ff4040>JARRUVIKA</color>   {train.DistanceToJunction:F0} m vaihteeseen 7   ", $"<color=#ff4040>BRAKE FAILURE</color>   {train.DistanceToJunction:F0} m to junction 7   ") +
+                                  (lever.Locked ? Loc.T("<color=#ffcc00>VAIHDE LUKITTU</color>", "<color=#ffcc00>SWITCH LOCKED</color>")
+                                   : side ? Loc.T("Vaihde: SIVURAIDE", "Switch: SIDE TRACK") : Loc.T("Vaihde: PÄÄRAIDE", "Switch: MAIN TRACK"));
+            else statusText.text = side ? Loc.T("Juna SIVURAITEELLA", "Train on SIDE TRACK") : Loc.T("Juna PÄÄRAITEELLA", "Train on MAIN TRACK");
         }
     }
 }

@@ -6,9 +6,11 @@ public class PhilosopherPanel : MonoBehaviour
 {
     public MenuButton[] buttons;
     [TextArea] public string[] texts;
+    [TextArea] public string[] textsFi;
     public TMP_Text body;
     public InstructionOverlay overlay;
     [TextArea] public string intro;
+    [TextArea] public string introFi;
     public Color normal = new Color(0.2f, 0.3f, 0.5f), selected = new Color(0.85f, 0.45f, 0.15f);
 
     void Awake()
@@ -32,7 +34,7 @@ public class PhilosopherPanel : MonoBehaviour
 
     void Show(int k)
     {
-        if (body) body.text = k < 0 ? intro : texts[k];
+        if (body) body.text = k < 0 ? Loc.T(introFi, intro) : Loc.T(textsFi[k], texts[k]);
         for (int i = 0; i < buttons.Length; i++) buttons[i].normalColor = i == k ? selected : normal;
         if (k >= 0) Debug.Log("[Ethics] Learn more: " + buttons[k].name);
     }

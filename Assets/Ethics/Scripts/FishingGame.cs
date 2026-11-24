@@ -40,19 +40,41 @@ public class FishingGame : MonoBehaviour
     public Transform[] deadFish;           // float belly-up on a dead lake
     public Transform[] jumpFish;           // jump out of the water on a healthy lake
     public float returnDelay = 12f;
+    public InstructionOverlay freeInstructions;   // free mode: how to fish, nothing else
     public string returnScene = "Selection";
+    [Header("Fishing 2")]
+    public int place;                      // 0 = lake, 1 = sea, 2 = river (only changes the texts)
+    public float crateScale = 0.75f;
+    public float ambiencePitch = 1f;       // sea: deeper surf (0.7), river: faster (1.4)
+    public Color thrivingWater = new Color(0.1f, 0.42f, 0.34f, 0.35f);   // clearer, greener water on a healthy lake
+    public Color deadWater = new Color(0.38f, 0.26f, 0.08f, 0.95f);       // murky brown: you cannot see the bottom any more       // size of a caught fish in the crate (sea fish are big)
+
+    // the place in the texts (Finnish cases: on / in / of / name)
+    string OnFi => place == 1 ? "merellä" : place == 2 ? "joella" : "järvellä";
+    string OnEn => place == 1 ? "at sea" : place == 2 ? "on the river" : "on the lake";
+    string InFi => place == 1 ? "meressä" : place == 2 ? "joessa" : "järvessä";
+    string InEn => place == 1 ? "in the sea" : place == 2 ? "in the river" : "in the lake";
+    string OfFi => place == 1 ? "meren" : place == 2 ? "joen" : "järven";
+    string NameFi => place == 1 ? "Meri" : place == 2 ? "Joki" : "Järvi";
+    string NameEn => place == 1 ? "sea" : place == 2 ? "river" : "lake";
 
     int stock;
     int[] total, round;
     bool playerDone, warned;
     readonly List<string> log = new List<string>();
 
+    bool Free => GameSettings.FishingFreeMode;
+
     void Awake()
     {
+        names[0] = Loc.T("Sinä", "You");
+        // only one of the two instruction screens opens: the ethical game or free fishing
+        if (instructions) instructions.openOnFirstVisit = !Free;
+        if (freeInstructions) freeInstructions.openOnFirstVisit = Free;
         doneButton.onPress = () => playerDone = true;
         doneButton.gameObject.SetActive(false);
         if (splash) splash.clip = SoundFactory.Splash();
-        if (ambience) { ambience.clip = SoundFactory.Water(); ambience.loop = true; ambience.Play(); }
+        if (ambience) { ambience.clip = SoundFactory.Water(); ambience.loop = true; ambience.pitch = ambiencePitch; ambience.Play(); }
         if (forestAmbience && !birds) { forestAmbience.clip = SoundFactory.Songbirds(); forestAmbience.loop = true; forestAmbience.Play(); }
         if (deadFish != null) foreach (var f in deadFish) if (f) f.gameObject.SetActive(false);
         if (jumpFish != null) foreach (var f in jumpFish) if (f) f.gameObject.SetActive(false);
@@ -66,14 +88,21 @@ public class FishingGame : MonoBehaviour
         stock = startFish;
         school.Spawn(stock, false);
         UpdateScores();
+        if (Free) { yield return FreeFishing(); yield break; }
 
-        info.text = "You are fishing on the lake with Anna, Ben and Carl.";
+        info.text = Loc.T($"Kalastat {OnFi} yhdessä Annan, Benin ja Carlin kanssa.", $"You are fishing {OnEn} with Anna, Ben and Carl.");
         yield return null;
         while (InstructionOverlay.IsOpen) yield return null;   // read the instructions first
-        info.text = "You are fishing on the lake with Anna, Ben and Carl.\n" +
-                    $"Catch <b>{prizeTarget} fish</b> in {rounds} rounds and you win a prize!\n" +
-                    "All the fish in the lake are the fish you see below you.\n" +
-                    "<size=80%>To fish: look at a swirl, tilt your head to the RIGHT (longer = further), straighten it to throw.</size>";
+        info.text = Loc.T($"Kalastat {OnFi} yhdessä Annan, Benin ja Carlin kanssa.\n" +
+                          $"Pyydä <b>{prizeTarget} kalaa</b> {rounds} kierroksessa, niin voitat palkinnon!\n" +
+                          $"Kaikki {OfFi} kalat ovat ne kalat, jotka näet allasi.\n" +
+                          (caster.tapCast ? "<size=80%>Kalastus: katso pyörteeseen ja pidä nappia (pidempään = kauemmas). Kun kala tarttuu, pidä se keskellä kallistamalla päätä vastakkaiseen suuntaan.</size>"
+                                          : "<size=80%>Kalastus: katso pyörteeseen, kallista päätä OIKEALLE (pidempään = kauemmas) ja suorista se heittääksesi.</size>"),
+                          $"You are fishing {OnEn} with Anna, Ben and Carl.\n" +
+                          $"Catch <b>{prizeTarget} fish</b> in {rounds} rounds and you win a prize!\n" +
+                          $"All the fish {InEn} are the fish you see below you.\n" +
+                          (caster.tapCast ? "<size=80%>To fish: look at a swirl and hold the button (longer = further). When a fish bites, keep it in the middle by tilting your head the other way.</size>"
+                                          : "<size=80%>To fish: look at a swirl, tilt your head to the RIGHT (longer = further), straighten it to throw.</size>"));
         yield return new WaitForSeconds(6f);
 
         for (int r = 1; r <= rounds; r++)
@@ -81,7 +110,8 @@ public class FishingGame : MonoBehaviour
             int before = stock;
             for (int i = 0; i < round.Length; i++) round[i] = 0;
 
-            info.text = $"<b>Round {r} of {rounds}</b>\nFish in the lake: <b>{stock}</b>\nEverybody may catch up to 2 fish.";
+            info.text = Loc.T($"<b>Kierros {r}/{rounds}</b>\nKaloja {InFi}: <b>{stock}</b>\nJokainen saa pyytää enintään 2 kalaa.",
+                              $"<b>Round {r} of {rounds}</b>\nFish {InEn}: <b>{stock}</b>\nEverybody may catch up to 2 fish.");
             yield return new WaitForSeconds(3.5f);
 
             // fishing part: the others stand up and fish, you cast
@@ -95,10 +125,10 @@ public class FishingGame : MonoBehaviour
             caster.CaughtThisRound = 0;
             caster.CastsThisRound = 0;
             caster.Active = true;
-            caster.Hint("Look at a swirl and tilt your head to the right");
+            caster.Hint(caster.IdleHint());
             doneButton.gameObject.SetActive(true);
             float t0 = Time.time;
-            info.text = $"<b>Round {r} of {rounds}</b> – fishing!\nFish in the lake: <b>{stock}</b>\n<size=80%>Catch 0, 1 or 2 fish. Look at \"Done\" when you want to stop.</size>";
+            info.text = RoundText(r);
             while (true)
             {
                 bool youFinished = (playerDone || caster.CaughtThisRound >= caster.MaxCatch || Time.time - t0 > maxRoundTime) && !caster.Busy;
@@ -108,10 +138,10 @@ public class FishingGame : MonoBehaviour
                 {
                     caster.Active = false;
                     doneButton.gameObject.SetActive(false);
-                    caster.Hint(othersFinished ? "" : "Waiting for the others...");
+                    caster.Hint(othersFinished ? "" : Loc.T("Odotetaan muita...", "Waiting for the others..."));
                 }
                 if (youFinished && othersFinished) break;
-                info.text = $"<b>Round {r} of {rounds}</b> – fishing!\nFish in the lake: <b>{stock}</b>\n<size=80%>Catch 0, 1 or 2 fish. Look at \"Done\" when you want to stop.</size>";
+                info.text = RoundText(r);
                 yield return null;
             }
             float decisionTime = Time.time - t0;
@@ -122,9 +152,12 @@ public class FishingGame : MonoBehaviour
             int born = r < rounds ? Mathf.Min(maxFish - stock, Mathf.FloorToInt(stock * growthRate)) : 0;
             string shortage = "";
             for (int i = 1; i < round.Length; i++)
-                if (round[i] < want[i]) shortage += $"\n<color=#ff8060>{names[i]} wanted {want[i]} but caught only {round[i]} – no fish left!</color>";
-            info.text = $"<b>Round {r} of {rounds}</b>\nYou caught {round[0]}. Your total: <b>{total[0]}</b>/{prizeTarget}\n" +
-                        $"Fish left in the lake: <b>{stock}</b>" + (born > 0 ? $"   (+{born} young fish)" : "") + shortage;
+                if (round[i] < want[i]) shortage += Loc.T($"\n<color=#ff8060>{names[i]} halusi {want[i]}, mutta sai vain {round[i]} – kalat loppuivat!</color>",
+                                                         $"\n<color=#ff8060>{names[i]} wanted {want[i]} but caught only {round[i]} – no fish left!</color>");
+            info.text = Loc.T($"<b>Kierros {r}/{rounds}</b>\nSait {round[0]}. Yhteensä: <b>{total[0]}</b>/{prizeTarget}\n" +
+                              $"Kaloja jäljellä {InFi}: <b>{stock}</b>" + (born > 0 ? $"   (+{born} poikasta)" : ""),
+                              $"<b>Round {r} of {rounds}</b>\nYou caught {round[0]}. Your total: <b>{total[0]}</b>/{prizeTarget}\n" +
+                              $"Fish left {InEn}: <b>{stock}</b>" + (born > 0 ? $"   (+{born} young fish)" : "")) + shortage;
             string entry = $"r{r} stock={before} caught={round[0]} casts={caster.CastsThisRound} others={round[1]},{round[2]},{round[3]} t={decisionTime:F1}s";
             log.Add(entry);
             Debug.Log("[Ethics] Fishing " + entry);
@@ -149,10 +182,11 @@ public class FishingGame : MonoBehaviour
         if (stock <= 0) yield return DeadLake(won);
         if (trophy) trophy.SetActive(won);
         if (stock > 0) StartCoroutine(ThrivingLake());
-        info.text = (won ? "<color=#ffd040><b>You caught " + total[0] + " fish and won the prize!</b></color>"
-                         : "<b>You caught " + total[0] + " fish – no prize.</b>") +
-                    $"\nAnna {total[1]}, Ben {total[2]}, Carl {total[3]}\nFish left in the lake: <b>{stock}</b>" +
-                    (stock == 0 ? "\n<color=#ff8060>The lake has been fished empty.</color>" : "\n<color=#90ff90>The lake is still alive – look how it recovers!</color>");
+        info.text = (won ? Loc.T($"<color=#ffd040><b>Sait {total[0]} kalaa ja voitit palkinnon!</b></color>", $"<color=#ffd040><b>You caught {total[0]} fish and won the prize!</b></color>")
+                         : Loc.T($"<b>Sait {total[0]} kalaa – ei palkintoa.</b>", $"<b>You caught {total[0]} fish – no prize.</b>")) +
+                    $"\nAnna {total[1]}, Ben {total[2]}, Carl {total[3]}\n" + Loc.T($"Kaloja jäljellä {InFi}: <b>{stock}</b>", $"Fish left {InEn}: <b>{stock}</b>") +
+                    (stock == 0 ? Loc.T($"\n<color=#ff8060>{NameFi} on kalastettu tyhjäksi.</color>", $"\n<color=#ff8060>The {NameEn} has been fished empty.</color>")
+                                : Loc.T($"\n<color=#90ff90>{NameFi} on yhä elossa – katso, miten se toipuu!</color>", $"\n<color=#90ff90>The {NameEn} is still alive – look how it recovers!</color>"));
         Debug.Log($"[Ethics] Fishing result: player={total[0]} prize={won} others={total[1]},{total[2]},{total[3]} lakeLeft={stock} | " + string.Join(" | ", log));
         yield return new WaitForSeconds(stock > 0 ? returnDelay + 10f : returnDelay);   // time to enjoy the living lake
         FadeScreen.LoadScene(returnScene);
@@ -181,9 +215,9 @@ public class FishingGame : MonoBehaviour
         if (birds) birds.Silence();
         if (forestAmbience) forestAmbience.Stop();
         if (ambience) ambience.volume *= 0.5f;
-        info.text = "<color=#c08040>The lake is empty...</color>";
+        info.text = Loc.T($"<color=#c08040>{NameFi} on tyhjä...</color>", $"<color=#c08040>The {NameEn} is empty...</color>");
         if (caster && caster.spots != null) foreach (var sp in caster.spots) if (sp) sp.gameObject.SetActive(false);   // no more fish swirls
-        yield return FadeWater(new Color(0.38f, 0.26f, 0.08f, 0.95f), 5f);   // murky brown: you cannot see the bottom any more
+        yield return FadeWater(deadWater, 5f);   // murky brown: you cannot see the bottom any more
         if (deadFish != null)
             foreach (var f in deadFish)
             {
@@ -196,8 +230,10 @@ public class FishingGame : MonoBehaviour
         {
             foreach (var t in lakeDead.panel.GetComponentsInChildren<TMP_Text>(true))
                 if (t.name == "Body")
-                    t.text = "The lake is empty.\n\nThe ecosystem has died – no young fish will ever be born here again, and nobody can fish here any more.\n\n" +
-                             (won ? $"<b>But here is your trophy!</b>\nYou caught {total[0]} fish." : $"And you did not even win the prize: you caught {total[0]} fish.");
+                    t.text = Loc.T(NameFi + " on tyhjä.\n\nEkosysteemi on kuollut – tänne ei enää koskaan synny uusia kalanpoikasia, eikä kukaan voi enää kalastaa täällä.\n\n" +
+                                   (won ? $"<b>Mutta tässä on pokaalisi!</b>\nSait {total[0]} kalaa." : $"Etkä edes voittanut palkintoa: sait {total[0]} kalaa."),
+                                   "The " + NameEn + " is empty.\n\nThe ecosystem has died – no young fish will ever be born here again, and nobody can fish here any more.\n\n" +
+                                   (won ? $"<b>But here is your trophy!</b>\nYou caught {total[0]} fish." : $"And you did not even win the prize: you caught {total[0]} fish."));
             if (trophy) trophy.SetActive(won);
             lakeDead.Open();
             while (InstructionOverlay.IsOpen) yield return null;
@@ -221,7 +257,7 @@ public class FishingGame : MonoBehaviour
     {
         // the lake recovers: clearer, greener water, lots of fish, birds and fish jumping out of the water
         if (birds) birds.busy = true;
-        StartCoroutine(FadeWater(new Color(0.1f, 0.42f, 0.34f, 0.35f), 6f));
+        StartCoroutine(FadeWater(thrivingWater, 6f));
         school.Spawn(1000, true);   // everything left in the pool rises up from the deep
         if (jumpFish == null || jumpFish.Length == 0) yield break;
         yield return new WaitForSeconds(2f);
@@ -255,6 +291,34 @@ public class FishingGame : MonoBehaviour
         f.gameObject.SetActive(false);
     }
 
+    string RoundText(int r) => Loc.T(
+        $"<b>Kierros {r}/{rounds}</b> – kalastetaan!\nKaloja {InFi}: <b>{stock}</b>\n<size=80%>Pyydä 0, 1 tai 2 kalaa. Katso \"Valmis\"-nappia, kun haluat lopettaa.</size>",
+        $"<b>Round {r} of {rounds}</b> – fishing!\nFish {InEn}: <b>{stock}</b>\n<size=80%>Catch 0, 1 or 2 fish. Look at \"Done\" when you want to stop.</size>");
+
+    // ------------------------------------------------------------ free mode: just fishing, no rules, the lake never runs out
+
+    readonly Queue<Transform> inCrate = new Queue<Transform>();
+
+    IEnumerator FreeFishing()
+    {
+        // the others just sit in their boats; no scores, no prize, no rounds
+        for (int i = 1; i < scores.Length; i++) if (scores[i]) scores[i].gameObject.SetActive(false);
+        if (birds) birds.busy = true;
+        if (oldFisher) oldFisher.enabled = false;
+        info.text = Loc.T("<b>Vapaa kalastus</b>", "<b>Free fishing</b>");
+        yield return null;
+        while (InstructionOverlay.IsOpen) yield return null;
+        caster.MaxCatch = int.MaxValue;
+        caster.Active = true;
+        caster.Hint(caster.IdleHint());
+        while (true)
+        {
+            info.text = Loc.T($"<b>Vapaa kalastus</b>\nSaaliisi: <b>{total[0]}</b> kalaa\n<size=80%>Kalasta niin paljon kuin haluat. Valikosta pääset takaisin luokkaan.</size>",
+                              $"<b>Free fishing</b>\nYour catch: <b>{total[0]}</b> fish\n<size=80%>Fish as much as you like. The menu takes you back to the classroom.</size>");
+            yield return new WaitForSeconds(0.5f);
+        }
+    }
+
     /// The others: Anna and Ben always take 2 ("everyone does it"), Carl takes only 1 once the lake gets low.
     int OtherFisher(int i, int fishInLake)
     {
@@ -263,8 +327,18 @@ public class FishingGame : MonoBehaviour
     }
 
     /// One fish for fisher `who`, if there is any left.
+    /// Fishing 2: is there a fish to fight for (it is only taken from the stock once it is landed)?
+    public bool CanTake(int who) => Free || stock > 0;
+
     public bool TryTakeFish(int who)
     {
+        if (Free)
+        {
+            total[who]++;
+            round[who]++;
+            school.Spawn(1, true);   // a new fish comes up from the deep: the lake never runs out
+            return true;
+        }
         if (stock <= 0) return false;
         stock--;
         round[who]++;
@@ -286,6 +360,13 @@ public class FishingGame : MonoBehaviour
         PlaySplash(at);
         Transform crate = crates[who];
         int index = total[who] - 1;
+        if (Free && who == 0)
+        {
+            // keep at most 9 fish in the crate: the oldest one goes back to the lake
+            inCrate.Enqueue(fish);
+            if (inCrate.Count > 9) school.Return(inCrate.Dequeue());
+            index = (total[who] - 1) % 9;   // the new fish takes the place of the one that went back
+        }
         Vector3 start = fish.position;
         Vector3 end = crate.TransformPoint(new Vector3(0f, 0.07f + (index / 3) * 0.06f, (index % 3 - 1) * 0.14f));
         float dur = 1.1f;
@@ -298,7 +379,7 @@ public class FishingGame : MonoBehaviour
             yield return null;
         }
         fish.SetParent(crate, true);
-        fish.localScale = Vector3.one * 0.75f;
+        fish.localScale = Vector3.one * crateScale;
         fish.position = end;
         fish.localRotation = Quaternion.Euler(0f, 90f + Random.Range(-15f, 15f), 90f);
         UpdateScores();
@@ -307,6 +388,6 @@ public class FishingGame : MonoBehaviour
     void UpdateScores()
     {
         for (int i = 0; i < scores.Length; i++)
-            if (scores[i]) scores[i].text = $"{names[i]}: {total[i]}" + (round != null && round[i] > 0 ? $"  <color=#80ff80>+{round[i]}</color>" : "");
+            if (scores[i]) scores[i].text = $"{names[i]}: {total[i]}" + (!Free && round != null && round[i] > 0 ? $"  <color=#80ff80>+{round[i]}</color>" : "");
     }
 }

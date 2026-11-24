@@ -9,6 +9,7 @@ public class AmbientBirds : MonoBehaviour
 {
     public float minPause = 9f, maxPause = 26f, distance = 25f, volume = 0.5f;
     public bool busy;
+    public bool gulls;   // at sea: gulls instead of songbirds
     bool silent;
     AudioSource[] sources;
 
@@ -38,13 +39,13 @@ public class AmbientBirds : MonoBehaviour
                 Vector3 c = Camera.main ? Camera.main.transform.position : transform.position;
                 s.transform.position = c + Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * new Vector3(0f, Random.Range(3f, 8f), distance * Random.Range(0.6f, 1.2f));
                 s.pitch = Random.Range(0.9f, 1.12f);
-                s.PlayOneShot(SoundFactory.BirdPhrase(Random.Range(0, 8)), volume * Random.Range(0.6f, 1f));
+                s.PlayOneShot(gulls ? SoundFactory.Gull() : SoundFactory.BirdPhrase(Random.Range(0, 8)), volume * Random.Range(0.6f, 1f));
                 if (busy && Random.value < 0.5f)   // sometimes a second bird answers
                 {
                     yield return new WaitForSeconds(Random.Range(0.8f, 2.5f));
                     AudioSource s2 = sources[i++ % sources.Length];
                     s2.transform.position = c + Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * new Vector3(0f, 5f, distance);
-                    s2.PlayOneShot(SoundFactory.BirdPhrase(Random.Range(0, 8)), volume * 0.7f);
+                    s2.PlayOneShot(gulls ? SoundFactory.Gull() : SoundFactory.BirdPhrase(Random.Range(0, 8)), volume * 0.7f);
                 }
             }
             float k = busy ? 0.35f : 1f;

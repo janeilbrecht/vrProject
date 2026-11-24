@@ -5,27 +5,39 @@ EditorBuildSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
   m_Scenes:
+  - enabled: 1
+    path: Assets/Max Fishing Classroom.unity
+    guid: 3d2615a3dcbe34011a2f62dc411938e3
+  - enabled: 1
+    path: Assets/Ethics/Scenes/MaxFishing_Lake.unity
+    guid: 16edde1ec55364bb8a127489b6fd4486
+  - enabled: 1
+    path: Assets/Ethics/Scenes/MaxFishing_Sea.unity
+    guid: 12150176eddd74c05a97d47e4b1440e3
+  - enabled: 1
+    path: Assets/Ethics/Scenes/MaxFishing_River.unity
+    guid: f565c8873175a459593833c940247900
+  - enabled: 0
+    path: Assets/Trolley Classroom.unity
+    guid: 170a8ac6851b847f68662c977144760f
+  - enabled: 0
+    path: Assets/Ethics/Scenes/TrainStation.unity
+    guid: ef1caf10ee44c4097bcedc2bb6020689
+  - enabled: 0
+    path: Assets/Ethics/Scenes/Level1_ControlRoom.unity
+    guid: c3d458c0305684c31ba0c5efa02e99ef
+  - enabled: 0
+    path: Assets/Ethics/Scenes/Level2_Platform.unity
+    guid: 38f3ffd40aa77408a971058ccdcff3a3
+  - enabled: 0
+    path: Assets/Ethics/Scenes/Level3_Cab.unity
+    guid: d235b39f4d0dc4aa9b07dcacbcb128c3
+  - enabled: 0
+    path: Assets/Ethics/Scenes/Level4_OnTheTrack.unity
+    guid: 41f8bc0a59b6f45b491621bb4786a48b
   - enabled: 0
     path: Assets/Fishing Classroom.unity
     guid: a8db4d4c85e1f4510976c40bd24519f3
-  - enabled: 1
-    path: Assets/Trolley Classroom.unity
-    guid: 170a8ac6851b847f68662c977144760f
-  - enabled: 1
-    path: Assets/Ethics/Scenes/TrainStation.unity
-    guid: ef1caf10ee44c4097bcedc2bb6020689
-  - enabled: 1
-    path: Assets/Ethics/Scenes/Level1_ControlRoom.unity
-    guid: c3d458c0305684c31ba0c5efa02e99ef
-  - enabled: 1
-    path: Assets/Ethics/Scenes/Level2_Platform.unity
-    guid: 38f3ffd40aa77408a971058ccdcff3a3
-  - enabled: 1
-    path: Assets/Ethics/Scenes/Level3_Cab.unity
-    guid: d235b39f4d0dc4aa9b07dcacbcb128c3
-  - enabled: 1
-    path: Assets/Ethics/Scenes/Level4_OnTheTrack.unity
-    guid: 41f8bc0a59b6f45b491621bb4786a48b
   - enabled: 0
     path: Assets/Ethics/Scenes/Fishing_Lake.unity
     guid: 5379881fe8bfb4b53b51db91479b5a4e

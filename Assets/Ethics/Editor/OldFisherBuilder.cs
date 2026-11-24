@@ -15,6 +15,15 @@ public static partial class EthicsSceneBuilder
         "Forget about that prize. Think about the lake. Think about the ones who come after you.",
     };
 
+    static readonly string[] OldFisherLinesFi =
+    {
+        "Hei sinä, nuori kalastaja. Odota hetki.",
+        "Olen kalastanut tällä järvellä kuusikymmentä vuotta. Katso veteen. Puolet kaloista on jo poissa.",
+        "Tällaisen järven toipuminen kestää monta vuotta – ja jos otat edelleen näin paljon, se ei pian toivu ollenkaan.",
+        "Silloin kukaan ei saa täältä enää koskaan mitään. Et sinä, eivätkä lapsesi.",
+        "Unohda se palkinto. Ajattele järveä. Ajattele niitä, jotka tulevat sinun jälkeesi.",
+    };
+
     static OldFisher OldFisherVisit(Transform env, Material lineMat)
     {
         Vector3 head = new Vector3(0, BoatSeatY + 0.85f, RearSeatZ);
@@ -36,6 +45,7 @@ public static partial class EthicsSceneBuilder
         OldFisher of = new GameObject("OldFisherVisit").AddComponent<OldFisher>();
         of.boat = root;
         of.lines = OldFisherLines;
+        of.linesFi = OldFisherLinesFi;
 
         GameObject model = PersonModel("Male_Adult_14");
         AnimationClip sit = ClipAt(AnimDir + "NPC_Sitting.fbx"), talk = ClipAt(AnimDir + "NPC_SittingTalking.fbx");

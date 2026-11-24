@@ -234,7 +234,7 @@ public static partial class EthicsSceneBuilder
     }
 
     /// A printed poster on paper (texture), pinned or taped to the wall: coloured header band, headline, sentence, footer.
-    static void Poster(Transform room, Vector3 pos, Quaternion rot, string headline, string body, Color accent, int fixing, float tilt)
+    static void Poster(Transform room, Vector3 pos, Quaternion rot, string headline, string body, Color accent, int fixing, float tilt, string headlineFi = null, string bodyFi = null)
     {
         Transform poster = new GameObject("Poster").transform;
         poster.SetParent(room, false);
@@ -247,15 +247,17 @@ public static partial class EthicsSceneBuilder
         band.SetFloat("_Glossiness", 0.2f);
         Prim(PrimitiveType.Cube, "Band", poster, new Vector3(0, h / 2f - 0.13f, -0.002f), new Vector3(w - 0.06f, 0.2f, 0.001f), band);
         TextMeshPro head = Text("Headline", poster, new Vector3(0, h / 2f - 0.13f, -0.004f), new Vector2(w - 0.1f, 0.17f), headline, Color.white, 1.2f);
+        if (headlineFi != null) Localize(head, headlineFi, headline);
         head.fontStyle = FontStyles.Bold | FontStyles.UpperCase;
         head.characterSpacing = 4f;
         Prim(PrimitiveType.Cylinder, "Icon", poster, new Vector3(0, 0.07f, -0.002f), new Vector3(0.16f, 0.0005f, 0.16f), band, rot: Quaternion.Euler(90, 0, 0));
         TextMeshPro icon = Text("IconMark", poster, new Vector3(0, 0.07f, -0.004f), new Vector2(0.14f, 0.14f), fixing == 1 ? "!" : "?", Color.white, 1.0f);
         icon.fontStyle = FontStyles.Bold;
         TextMeshPro t = Text("Body", poster, new Vector3(0, -0.19f, -0.003f), new Vector2(w - 0.1f, 0.32f), body, new Color(0.13f, 0.13f, 0.16f), 0.75f);
+        if (bodyFi != null) Localize(t, bodyFi, body);
         t.fontStyle = FontStyles.Bold;
         Prim(PrimitiveType.Cube, "Rule", poster, new Vector3(0, -0.37f, -0.002f), new Vector3(w - 0.16f, 0.004f, 0.001f), band);
-        Text("Footer", poster, new Vector3(0, -0.405f, -0.003f), new Vector2(w - 0.1f, 0.04f), "Ethics class  ·  Grade 10", new Color(0.4f, 0.4f, 0.42f), 0.22f);
+        LText("Footer", poster, new Vector3(0, -0.405f, -0.003f), new Vector2(w - 0.1f, 0.04f), "Etiikan tunti", "Ethics class", new Color(0.4f, 0.4f, 0.42f), 0.22f);
         if (fixing == 1)
         {
             Material tape = TransparentMat("Tape", new Color(0.95f, 0.92f, 0.8f, 0.6f));

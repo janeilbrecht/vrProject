@@ -54,6 +54,6 @@ public class MenuButton : Interactive
 
     void UpdateLabel()
     {
-        if (volumeLabel) volumeLabel.text = "Volume\n" + Mathf.RoundToInt(VolumeSettings.Volume * 100f) + " %";
+        if (volumeLabel) volumeLabel.text = Loc.T("Ääni\n", "Volume\n") + Mathf.RoundToInt(VolumeSettings.Volume * 100f) + " %";
     }
 }

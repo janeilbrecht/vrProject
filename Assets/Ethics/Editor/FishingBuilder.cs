@@ -22,18 +22,26 @@ public static partial class EthicsSceneBuilder
     const float RearSeatZ = -0.75f;
     const float MidSeatZ = 0.35f;
 
-    static void BuildFishing()
+    static void BuildFishing() => BuildFishing(-1);
+
+    /// place: -1 = the original fishing game (Fishing_Lake), 0/1/2 = Fishing 2 at the lake / at sea / on the river
+    /// (better water and grass, new fishing: tap to cast, keep the fish in the middle while it is reeled in).
+    static void BuildFishing(int place)
     {
-        Scene scene = NewScene(new Color(0.62f, 0.66f, 0.7f));
-        Sun(new Vector3(40, -60, 0), 1.15f);
+        bool v2 = place >= 0;
+        Scene scene = NewScene(place == 1 ? new Color(0.66f, 0.7f, 0.76f) : new Color(0.62f, 0.66f, 0.7f));
+        Sun(new Vector3(40, -60, 0), place == 1 ? 1.25f : 1.15f);
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.Linear;
-        RenderSettings.fogColor = new Color(0.72f, 0.8f, 0.86f);
-        RenderSettings.fogStartDistance = 150f;
-        RenderSettings.fogEndDistance = 700f;   // the mountains stay visible
+        RenderSettings.fogColor = place == 1 ? new Color(0.74f, 0.82f, 0.9f) : new Color(0.72f, 0.8f, 0.86f);
+        RenderSettings.fogStartDistance = place == 1 ? 250f : 150f;
+        RenderSettings.fogEndDistance = place == 1 ? 1400f : 700f;   // the mountains stay visible; at sea the horizon fades out
 
-        Transform env = new GameObject("Lake").transform;
-        LakeEnvironment(env);
+        Transform env = new GameObject(place == 1 ? "Sea" : place == 2 ? "River" : "Lake").transform;
+        if (!v2) LakeEnvironment(env);
+        else if (place == 0) Lake2Environment(env);
+        else if (place == 1) SeaEnvironment(env);
+        else RiverEnvironment(env);
 
         Vector3 head = new Vector3(0, BoatSeatY + 0.85f, RearSeatZ);
         Material lineMat = Mat("FishingLine", new Color(1f, 1f, 1f, 0.8f), "Sprites/Default");
@@ -55,7 +63,7 @@ public static partial class EthicsSceneBuilder
 
         // ---- the other fishers, boats lying in different directions, away from your swirls
         // spread around you (left, right, far ahead-left) and facing different ways; their casts land away from your swirls
-        Vector3[] spotsNpc = { new Vector3(-10f, 0, 0.1f), new Vector3(15f, 0, 4.7f), new Vector3(-11f, 0, 22.8f) };
+        Vector3[] spotsNpc = { new Vector3(-10f, 0, 0.1f), new Vector3(15f, 0, 4.7f), new Vector3(-11f, 0, place == 2 ? 18f : 22.8f) };
         float[] yaws = { 200f, -20f, 110f };
         string[] names = { "Anna", "Ben", "Carl" };
         var crates = new List<Transform> { myCrate };
@@ -85,9 +93,11 @@ public static partial class EthicsSceneBuilder
         FishSchool school = new GameObject("Fish").AddComponent<FishSchool>();
         school.center = new Vector3(head.x, 0, head.z);   // fish roam all around you, some out at the maximum throwing distance
         school.minRadius = 3f; school.maxRadius = 14f;
+        if (place == 1) { school.minDepth = 1.0f; school.maxDepth = 4.5f; }
+        if (place == 2) { school.minDepth = 0.5f; school.maxDepth = 1.7f; }
         school.hotspots = spots.ConvertAll(x => x.transform).ToArray();
         // six kinds of lake fish from the three Quaternius models, recoloured; procedural fish as a fallback
-        var kinds = new (string model, string name, float length, Vector3 stretch, (string mat, Color col)[] colours)[]
+        var kinds = v2 && place > 0 ? FishKinds2(place) : new (string model, string name, float length, Vector3 stretch, (string mat, Color col)[] colours)[]
         {
             ("Fish1", "Trout", 0.55f, Vector3.one, new[] { ("Bottom", new Color(0.86f, 0.86f, 0.8f)), ("Top", new Color(0.42f, 0.42f, 0.3f)), ("Fins", new Color(0.75f, 0.55f, 0.5f)) }),
             ("Fish1", "Char", 0.5f, Vector3.one, new[] { ("Bottom", new Color(0.9f, 0.45f, 0.2f)), ("Top", new Color(0.3f, 0.36f, 0.34f)), ("Fins", new Color(0.92f, 0.5f, 0.3f)) }),
@@ -152,6 +162,7 @@ public static partial class EthicsSceneBuilder
         donePanel.position = head + new Vector3(-1.15f, 0.35f, 1.05f);
         donePanel.rotation = Quaternion.LookRotation(donePanel.position - head);
         MenuButton done = MakeMenuButton(donePanel, "Done", Vector3.zero, "Done\nfishing", Mat("DoneButton", new Color(0.55f, 0.3f, 0.12f)), MenuButton.Action.Custom, null, 0.34f);
+        LocalizeLabel(done, "Valmis", "Done\nfishing");
         done.normalColor = new Color(0.55f, 0.3f, 0.12f);
         done.hoverColor = new Color(0.9f, 0.55f, 0.2f);
 
@@ -167,6 +178,7 @@ public static partial class EthicsSceneBuilder
         foreach (int s in new[] { -1, 1 })
             Prim(PrimitiveType.Cube, "Handle", trophy, new Vector3(s * 0.13f, 0.31f, 0), new Vector3(0.03f, 0.1f, 0.03f), gold);
         TextMeshPro prize = Text("Prize", trophy, new Vector3(0, 0.6f, 0), new Vector2(0.6f, 0.15f), "PRIZE!", new Color(1f, 0.85f, 0.3f), 1.2f);
+        Localize(prize, "PALKINTO!", "PRIZE!");
         prize.transform.rotation = Quaternion.LookRotation(prize.transform.position - head);
 
         // ---- sound
@@ -180,11 +192,12 @@ public static partial class EthicsSceneBuilder
                 GameObjectUtility.SetStaticEditorFlags(t.gameObject, StaticEditorFlags.BatchingStatic);
 
         // ---- you, sitting on the rear bench, with a rod
-        Transform player = Rig(Vector3.zero, FishingScene, "Restart\ngame");
+        string sceneName = v2 ? Fishing2Scenes[place] : FishingScene;
+        Transform player = Rig(Vector3.zero, sceneName, "Restart\ngame");
         player.position = head;
-        player.GetComponentInChildren<Camera>().farClipPlane = 900f;
+        player.GetComponentInChildren<Camera>().farClipPlane = place == 1 ? 1500f : 900f;
         Transform cam = player.GetComponentInChildren<Camera>().transform;
-        FishingCaster caster = PlayerRod(player, cam, lineMat, bobberMat);
+        FishingCaster caster = PlayerRod(player, cam, lineMat, bobberMat, v2);
         caster.spots = spots.ToArray();
 
         FishingGame game = new GameObject("FishingGame").AddComponent<FishingGame>();
@@ -203,6 +216,7 @@ public static partial class EthicsSceneBuilder
         game.forestAmbience = forest;
         game.birds = new GameObject("AmbientBirds").AddComponent<AmbientBirds>();
         Transform waterSurface = env.Find("WaterSurface");
+        if (v2) Fishing2Setup(place, game, caster, env, school, rng);
         if (waterSurface) game.water = waterSurface.GetComponent<Renderer>();
         // extra fish for the end of the game: jumping out of a living lake, or floating dead on an empty one
         Transform extras = new GameObject("EndOfGameFish").transform;
@@ -222,19 +236,41 @@ public static partial class EthicsSceneBuilder
         game.jumpFish = jump.ToArray();
         game.deadFish = dead.ToArray();
         MakeBirds(env, 5, new Vector3(30f, 0, 40f), 8f, 16f, true);   // a second, lower flock near the shore
-        game.lakeDead = InstructionScreen(player, "LakeDead", "The lake is dead",
+        game.returnScene = currentClassroom;
+        game.lakeDead = InstructionScreen(player, "LakeDead", "Järvi on kuollut", "The lake is dead",
+            "Järvessä ei ole enää yhtään kalaa.\n\nIlman kaloja järvi ei voi toipua – tänne ei enää koskaan synny uusia kalanpoikasia. " +
+            "Kukaan ei voi enää kalastaa täällä: et sinä, eikä Anna, Ben tai Carl.",
             "There are no fish left in the lake.\n\nWithout fish, the lake cannot recover – no young fish will ever be born here again. " +
             "Nobody can fish here any more: not you, not Anna, not Ben, not Carl.", null, false);
         caster.game = game;
-        game.oldFisher = OldFisherVisit(env, lineMat);
+        if (place <= 0) game.oldFisher = OldFisherVisit(env, lineMat);   // (his recorded lines talk about the lake)
+        if (v2)
+        {
+            Fishing2Texts(place, game, player);
+            EditorSceneManager.SaveScene(scene, LevelPath(sceneName));
+            return;
+        }
 
-        game.instructions = InstructionScreen(player, "Fishing", "The Lake",
+        game.instructions = InstructionScreen(player, "Fishing", "Järvi", "The Lake",
+            "Onko reilua ottaa niin paljon kuin voi – jos kaikki muutkin tekevät niin?\n\n" +
+            "Jaat tämän järven kolmen muun kalastajan kanssa. Jokainen pyydetty kala on yksi kala vähemmän kaikille, " +
+            "ja järvi voi toipua vain, jos siihen jää tarpeeksi kaloja. Pyydä <b>10 kalaa 5 kierroksessa</b>, niin voitat palkinnon. " +
+            "Joka kierroksella päätät, montako kalaa otat: 0, 1 vai 2.\n\n" +
+            "<size=85%>Näin kalastat: katso pyörteeseen ja kallista päätä OIKEALLE – mitä kauemmin pidät, sitä pidemmälle heität. " +
+            "Suorista pää heittääksesi.</size>\n<b>Sinä päätät!</b>",
             "Is it fair to take as much as you can – if everybody else does it too?\n\n" +
             "You share this lake with three other fishers. Every fish someone catches is one fish less for everybody, " +
             "and the lake can only recover if enough fish stay in it. Catch <b>10 fish in 5 rounds</b> and you win a prize. " +
             "Each round you decide how many fish you take: 0, 1 or 2.\n\n" +
             "<size=85%>How to fish: look at a swirl on the water and tilt your head to the RIGHT – the longer you hold it, the further you throw. " +
             "Straighten your head to cast.</size>\n<b>You decide!</b>", null, true);
+        game.freeInstructions = InstructionScreen(player, "FishingFree", "Vapaa kalastus", "Free fishing",
+            "Kalasta niin paljon kuin haluat – järvessä riittää kaloja.\n\n" +
+            "<size=85%>Näin kalastat: katso pyörteeseen ja kallista päätä OIKEALLE – mitä kauemmin pidät, sitä pidemmälle heität. Suorista pää heittääksesi.\n" +
+            "Valikosta pääset takaisin luokkahuoneeseen.</size>",
+            "Fish as much as you like – there are plenty of fish in the lake.\n\n" +
+            "<size=85%>How to fish: look at a swirl on the water and tilt your head to the RIGHT – the longer you hold it, the further you throw. Straighten your head to cast.\n" +
+            "The menu takes you back to the classroom.</size>", null, false);
 
         EditorSceneManager.SaveScene(scene, LevelPath(FishingScene));
     }
@@ -259,6 +295,15 @@ public static partial class EthicsSceneBuilder
         b.SetPositionAndRotation(pos, rot);
         if (bob) b.gameObject.AddComponent<BoatBob>().roll = 1.5f;
         Rowboat(b);
+        // invisible "lid" just above the waterline (and above the bobbing): no lake water shows inside the boat
+        GameObject mask = new GameObject("WaterMask");
+        mask.transform.SetParent(b, false);
+        mask.transform.localPosition = new Vector3(0, 0.07f, 0);
+        mask.AddComponent<MeshFilter>().sharedMesh = BoatMaskMesh();
+        MeshRenderer mr = mask.AddComponent<MeshRenderer>();
+        mr.sharedMaterial = DepthMaskMat();
+        mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        mr.receiveShadows = false;
 
         Material wood = Mat("Wood", new Color(0.5f, 0.36f, 0.22f));
         Transform c = new GameObject("Crate").transform;
@@ -308,6 +353,49 @@ public static partial class EthicsSceneBuilder
     }
 
     const float HullStern = -1.65f, HullBow = 1.85f, HullMaxHalfWidth = 0.74f;
+
+    static Material DepthMaskMat()
+    {
+        string path = MatDir + "/BoatWaterMask.mat";
+        Material m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        Shader sh = Shader.Find("Ethics/DepthMask");
+        if (m == null) { m = new Material(sh); AssetDatabase.CreateAsset(m, path); }
+        m.shader = sh;
+        m.renderQueue = 2010;
+        return m;
+    }
+
+    /// Flat outline of the hull (a bit inside the planks), facing up.
+    static Mesh BoatMaskMesh()
+    {
+        string path = MeshDir + "/BoatWaterMask.asset";
+        Mesh m = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+        if (m != null) return m;
+        EnsureFolder(MeshDir);
+        const int n = 24;
+        var v = new List<Vector3>();
+        var t = new List<int>();
+        for (int i = 0; i <= n; i++)
+        {
+            float z = Mathf.Lerp(HullStern + 0.03f, HullBow - 0.05f, i / (float)n);
+            // the hull is narrower at the waterline than at the gunwale
+            float w = HullHalfWidth(z) * 0.9f;
+            v.Add(new Vector3(-w, 0, z));
+            v.Add(new Vector3(w, 0, z));
+            if (i > 0)
+            {
+                int a = (i - 1) * 2;
+                t.AddRange(new[] { a, a + 2, a + 1, a + 1, a + 2, a + 3 });
+            }
+        }
+        m = new Mesh { name = "BoatWaterMask" };
+        m.SetVertices(v);
+        m.SetTriangles(t, 0);
+        m.RecalculateNormals();
+        m.RecalculateBounds();
+        AssetDatabase.CreateAsset(m, path);
+        return m;
+    }
 
     static float HullHalfWidth(float z)
     {
@@ -536,7 +624,7 @@ public static partial class EthicsSceneBuilder
     }
 
     /// Your rod, the bait, the aiming ring on the water and the throw-power bar in your view.
-    static FishingCaster PlayerRod(Transform player, Transform cam, Material lineMat, Material bobberMat)
+    static FishingCaster PlayerRod(Transform player, Transform cam, Material lineMat, Material bobberMat, bool v2 = false)
     {
         FishingCaster c = player.gameObject.AddComponent<FishingCaster>();
         c.head = cam;
@@ -578,6 +666,7 @@ public static partial class EthicsSceneBuilder
         c.powerFill = fill;
         TextMeshPro hint = Text("Hint", hud, new Vector3(0, -0.05f, 0), new Vector2(0.6f, 0.06f), "", new Color(1f, 0.95f, 0.75f), 0.35f);
         c.hint = hint;
+        if (v2) FightHud(c, hud);
         return c;
     }
 
