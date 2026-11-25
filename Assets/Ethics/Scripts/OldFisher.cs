@@ -52,7 +52,7 @@ public class OldFisher : MonoBehaviour
         if (subtitlePlate) subtitlePlate.SetActive(true);
         int chars = 0;
         foreach (string l in lines) chars += l.Length;
-        float total = voice && voice.clip ? voice.clip.length : chars / 14f;
+        float total = voice && voice.clip ? voice.clip.length : chars / 11f;   // no voice: subtitles at a comfortable reading speed
         if (voice && voice.clip) voice.Play();
         Debug.Log("[Ethics] Fishing: the old fisher warns the player");
         for (int i = 0; i < lines.Length; i++)

@@ -263,7 +263,7 @@ public static partial class EthicsSceneBuilder
         }
 
         // title and corner note
-        if (fishing2) Chalk("Title", board, new Vector3(0, top - 0.27f, -0.02f), new Vector2(3.6f, 0.4f), "Max Fishing", "Max Fishing", 3f);
+        if (fishing2) Chalk("Title", board, new Vector3(0, top - 0.27f, -0.02f), new Vector2(3.6f, 0.4f), "Kalastus", "Kalastus", 3f);
         else if (fishing) Chalk("Title", board, new Vector3(0, top - 0.27f, -0.02f), new Vector2(3.6f, 0.4f), "Kalastuspeli", "The Fishing Game", 3f);
         else Chalk("Title", board, new Vector3(0, top - 0.27f, -0.02f), new Vector2(3.6f, 0.4f), "Raitiovaunuongelma", "The Trolley Problem", 3f);
         Prim(PrimitiveType.Cube, "Underline", board, new Vector3(0, top - 0.5f, -0.018f), new Vector3(3.0f, 0.018f, 0.002f), chalkLine, rot: Quaternion.Euler(0, 0, 0.6f));

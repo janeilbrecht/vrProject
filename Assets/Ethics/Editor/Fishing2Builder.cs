@@ -18,6 +18,7 @@ public static partial class EthicsSceneBuilder
     static readonly string[] Fishing2Scenes = { "MaxFishing_Lake", "MaxFishing_Sea", "MaxFishing_River" };
     const string AnimalDir = Root + "/Animals";
     static readonly Color Sky2 = new Color(0.42f, 0.6f, 0.86f), Horizon2 = new Color(0.78f, 0.85f, 0.92f);
+    static readonly bool FancyWater = false;   // true = waves, ripples, reflections (Ethics/Water shader); false = the original simple water
 
     static void BuildFishing2()
     {
@@ -48,7 +49,7 @@ public static partial class EthicsSceneBuilder
         caster.tapCast = true;
         // swirls all around the boat, some far out; a fished-out swirl moves to where you are not looking
         caster.relocateSpots = true;
-        caster.maxDistance = 18f; caster.spotMinDistance = 4f; caster.spotMaxDistance = 17f;
+        caster.maxDistance = 12.6f; caster.spotMinDistance = 4f; caster.spotMaxDistance = 11.9f;   // 30% closer than before (17 m): far swirls were hard to reach
         if (place == 2) caster.spotZRange = new Vector2(River2Z - River2Half + 5f, River2Z + River2Half - 5f);
         // swirls: brighter, above the waves and drawn after the water, with twinkling glints
         Material ring2 = Mat("SwirlRing2", new Color(0.85f, 1f, 1f, 1f), "Sprites/Default"); ring2.renderQueue = 3100;
@@ -219,6 +220,13 @@ public static partial class EthicsSceneBuilder
     static Material WaterMat2(string name, Color body, float waveAmp, float waveLength, float foam, Vector2 flowDir, float flowSpeed,
                               float rippleStrength, float rippleScale, Vector4 calm)
     {
+        // the simple see-through water of the original fishing game (the animated Ethics/Water shader is switched off)
+        if (!FancyWater)
+        {
+            Color c = body;
+            if (c.a < 0.42f) c.a = 0.55f;   // the river was meant for the shader: plain, it would look like dry sand
+            return TransparentMat(name + "_Simple", c);
+        }
         Material m = Mat(name, body, "Ethics/Water");
         m.SetTexture("_NormalMap", WaterRippleTex());
         m.SetColor("_SkyColor", Sky2);
