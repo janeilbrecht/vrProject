@@ -51,6 +51,12 @@ public class FishingCaster : MonoBehaviour
     public float spotMinDistance = 4f, spotMaxDistance = 17f;
     public Vector2 spotZRange = new Vector2(-1000f, 1000f);   // river: stay between the banks
     public Transform[] keepClear;                              // the other fishers' boats
+    [Header("Max Fishing, lake free mode: swirls all over the lake, no fishing on land / while driving / with a full box")]
+    public bool lakeWide;
+    public Vector3 lakeCenter;
+    public float lakeMinRadius = 8f, lakeRadius = 52f;
+    public Vector3 keepClearPoint;                             // the jetty
+    public bool blocked;
 
     public bool Active { get; set; }
     public bool Busy { get; private set; }
@@ -74,13 +80,29 @@ public class FishingCaster : MonoBehaviour
         if (!relocateSpots || spots == null || head == null) return;
         // one swirl in each direction around the boat, near and far
         for (int i = 0; i < spots.Length; i++)
-            spots[i].transform.position = FreeSpot(spots[i], i * 360f / spots.Length + Random.Range(-20f, 20f));
+            spots[i].transform.position = FreeSpot(spots[i], lakeWide ? float.NaN : i * 360f / spots.Length + Random.Range(-20f, 20f));
     }
 
     /// A place for a swirl: away from the other swirls and boats; if `hidden`, outside your view.
     Vector3 FreeSpot(FishingSpot self, float yaw = float.NaN, bool hidden = false)
     {
         Vector3 c = head.position; c.y = 0f;
+        if (lakeWide)
+        {
+            // anywhere on the lake (you drive there), away from the jetty and the other swirls
+            for (int i = 0; i < 120; i++)
+            {
+                float a = Random.Range(0f, 360f), d = Mathf.Lerp(lakeMinRadius, lakeRadius, Mathf.Sqrt(Random.value));
+                Vector3 p = lakeCenter + Quaternion.Euler(0f, a, 0f) * Vector3.forward * d; p.y = 0f;
+                if (hidden && Vector3.Angle(Flat(head.forward), p - c) < 75f && Vector3.Distance(p, c) < 45f) continue;
+                if (Vector3.Distance(p, keepClearPoint) < 12f) continue;
+                bool free = true;
+                foreach (var s in spots) if (s && s != self && Vector3.Distance(s.transform.position, p) < 8f) free = false;
+                if (keepClear != null) foreach (var k in keepClear) if (k && Vector3.Distance(new Vector3(k.position.x, 0f, k.position.z), p) < 6f) free = false;
+                if (free) return p;
+            }
+            return self.transform.position;
+        }
         for (int i = 0; i < 80; i++)
         {
             float a = float.IsNaN(yaw) || i > 20 ? Random.Range(0f, 360f) : yaw + Random.Range(-10f, 10f);
@@ -105,7 +127,7 @@ public class FishingCaster : MonoBehaviour
         powerBar.SetActive(false);
     }
 
-    float TiltRight()
+    public float TiltRight()
     {
 #if UNITY_EDITOR
         var kb = Keyboard.current;
@@ -125,12 +147,13 @@ public class FishingCaster : MonoBehaviour
         Quaternion yaw = Quaternion.LookRotation(Flat(head.forward));
         rodRoot.position = head.position + yaw * new Vector3(0.32f, -0.55f, 0.2f);
         rodRoot.rotation = yaw * Quaternion.Euler(-35f + rodSwing, 0f, 0f);
-        if (rodRoot.gameObject.activeSelf == FishBook.IsOpen) rodRoot.gameObject.SetActive(!FishBook.IsOpen);   // the rod would be in front of the open fish book
+        bool showRod = !FishBook.IsOpen && !blocked;   // the rod would be in front of the open fish book; no rod on land or while driving
+        if (rodRoot.gameObject.activeSelf != showRod) rodRoot.gameObject.SetActive(showRod);
 
         line.enabled = bobber.gameObject.activeSelf;
         if (line.enabled) { line.SetPosition(0, rodTip.position); line.SetPosition(1, bobber.position); }
 
-        bool canCast = Active && !Busy && CaughtThisRound < MaxCatch;
+        bool canCast = Active && !Busy && CaughtThisRound < MaxCatch && !blocked;
         float tilt = TiltRight();
         if (!canCast) { if (charging && trigger) trigger.enabled = true; charging = false; aimMarker.gameObject.SetActive(false); powerBar.SetActive(false); return; }
 

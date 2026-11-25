@@ -14,6 +14,7 @@ public class FloatingMenuFollow : MonoBehaviour
     public Transform head;
     public Vector3 offset = new Vector3(0f, 0.1f, -1.4f);
     public float follow = 6f;
+    public Transform anchor;   // if set, the menu stands there instead of following you (e.g. a sign by the house in Max Fishing)
 
     Quaternion sceneLocal;
     bool init;
@@ -46,6 +47,7 @@ public class FloatingMenuFollow : MonoBehaviour
 
     void LateUpdate()
     {
+        if (anchor) { transform.SetPositionAndRotation(anchor.position, anchor.rotation); return; }
         if (!player || !head) return;
         transform.position = Vector3.Lerp(transform.position, Target(), 1f - Mathf.Exp(-follow * Time.deltaTime));
         Vector3 look = transform.position - head.position;

@@ -45,7 +45,8 @@ public class FishingGame : MonoBehaviour
     [Header("Fishing 2")]
     public int place;                      // 0 = lake, 1 = sea, 2 = river (only changes the texts)
     public float crateScale = 0.75f;
-    public float ambiencePitch = 1f;       // sea: deeper surf (0.7), river: faster (1.4)
+    public float ambiencePitch = 1f;
+    public int crateCapacity;              // lake free mode: the box holds this many fish, then you sell them (0 = old: keep the last 9)       // sea: deeper surf (0.7), river: faster (1.4)
     public Color thrivingWater = new Color(0.1f, 0.42f, 0.34f, 0.35f);   // clearer, greener water on a healthy lake
     public Color deadWater = new Color(0.38f, 0.26f, 0.08f, 0.95f);       // murky brown: you cannot see the bottom any more       // size of a caught fish in the crate (sea fish are big)
 
@@ -360,7 +361,12 @@ public class FishingGame : MonoBehaviour
         PlaySplash(at);
         Transform crate = crates[who];
         int index = total[who] - 1;
-        if (Free && who == 0)
+        if (Free && who == 0 && crateCapacity > 0)
+        {
+            inCrate.Enqueue(fish);
+            index = inCrate.Count - 1;
+        }
+        else if (Free && who == 0)
         {
             // keep at most 9 fish in the crate: the oldest one goes back to the lake
             inCrate.Enqueue(fish);
@@ -383,6 +389,22 @@ public class FishingGame : MonoBehaviour
         fish.position = end;
         fish.localRotation = Quaternion.Euler(0f, 90f + Random.Range(-15f, 15f), 90f);
         UpdateScores();
+    }
+
+    public int CrateCount => inCrate.Count;
+
+    /// Lake free mode: sell everything in your box. Returns the kinds (model names) of the fish; the fish go back to the pool.
+    public List<string> EmptyCrate()
+    {
+        var kinds = new List<string>();
+        while (inCrate.Count > 0)
+        {
+            Transform f = inCrate.Dequeue();
+            if (!f) continue;
+            kinds.Add(f.childCount > 0 ? f.GetChild(0).name : f.name);
+            school.Return(f);
+        }
+        return kinds;
     }
 
     void UpdateScores()

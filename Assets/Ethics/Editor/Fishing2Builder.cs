@@ -54,7 +54,13 @@ public static partial class EthicsSceneBuilder
         Material ring2 = Mat("SwirlRing2", new Color(0.85f, 1f, 1f, 1f), "Sprites/Default"); ring2.renderQueue = 3100;
         Material bubble2 = Mat("SwirlBubble2", new Color(0.92f, 0.98f, 1f, 0.9f), "Sprites/Default"); bubble2.renderQueue = 3100;
         Material spark = Mat("SwirlSparkle", new Color(1f, 1f, 0.92f, 1f), "Sprites/Default"); spark.renderQueue = 3110;
-        foreach (var sp in caster.spots)
+        var extraSpots = new List<FishingSpot>();   // lake free mode: more swirls, spread over the whole lake
+        if (place == 0)
+            for (int i = 0; i < 8; i++)
+                extraSpots.Add(Swirl(new Vector3(0, 0, 20f + i), Mat("SwirlRing", Color.white, "Sprites/Default"), Mat("SwirlBubble", new Color(0.9f, 0.97f, 1f))));
+        var styled = new List<FishingSpot>(caster.spots);
+        styled.AddRange(extraSpots);
+        foreach (var sp in styled)
         {
             sp.ringColor = new Color(0.85f, 1f, 1f);
             sp.ringAlpha = 0.95f;
@@ -96,6 +102,7 @@ public static partial class EthicsSceneBuilder
                 break;
         }
         FishBookIn(place, caster);
+        if (place == 0) LakeHouse(game, caster, school, extraSpots);
         if (game.birds) { game.birds.gulls = place == 1; if (place == 1) game.birds.volume = 0.35f; }
         // the waves may rise a little above the old water mask inside the boats: put the mask higher (it only hides water)
         foreach (Transform t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include))
@@ -155,6 +162,369 @@ public static partial class EthicsSceneBuilder
             ("Fish1", "RiverChar", 0.5f, Vector3.one, new[] { ("Bottom", new Color(0.9f, 0.45f, 0.2f)), ("Top", new Color(0.3f, 0.36f, 0.34f)), ("Fins", new Color(0.92f, 0.5f, 0.3f)) }),
             ("Fish2", "Chub", 0.45f, Vector3.one, new[] { ("Body", new Color(0.62f, 0.64f, 0.56f)), ("Fins", new Color(0.6f, 0.4f, 0.3f)), ("Front", new Color(0.58f, 0.6f, 0.52f)) }),
         };
+    }
+
+    // ------------------------------------------------------------------ lake free mode: house, jetty, driving the boat, selling fish
+
+    const float HouseZ = -78f, JettyEndZ = -56f;
+
+    static bool HouseArea(float x, float z) => Mathf.Abs(x) < 8.5f && z < -54f && z > -85f;   // no trees or grass here
+
+    static void LakeHouse(FishingGame game, FishingCaster caster, FishSchool school, List<FishingSpot> extraSpots)
+    {
+        Transform env = GameObject.Find("Lake").transform;
+        var rng = new System.Random(81);
+        float R() => (float)rng.NextDouble();
+        // clear trees, bushes and rocks where the house and the jetty go
+        var gone = new List<GameObject>();
+        foreach (Transform c in env)
+        {
+            if (c.name == "Ground" || c.name == "WaterSurface" || c.name == "LakeBed" || c.name == "Grass" || c.name == "River") continue;
+            if (HouseArea(c.position.x, c.position.z)) gone.Add(c.gameObject);
+        }
+        foreach (var g in gone) Object.DestroyImmediate(g);
+
+        Material wood = Mat("HouseWood", new Color(0.55f, 0.36f, 0.22f)), dark = Mat("WoodDark", new Color(0.36f, 0.25f, 0.15f));
+        Material red = Mat("HouseRed", new Color(0.55f, 0.13f, 0.1f)), redDark = Mat("HouseRedDark", new Color(0.45f, 0.1f, 0.08f));
+        Material roof = Mat("HouseRoofGrey", new Color(0.24f, 0.25f, 0.27f)), stone = Mat("HouseStone", new Color(0.5f, 0.5f, 0.48f));
+        Material floorMat = Mat("HouseFloor", new Color(0.62f, 0.45f, 0.28f)), plank = Mat("JettyPlank", new Color(0.58f, 0.44f, 0.3f));
+        Material white = Mat("HouseTrim", new Color(0.92f, 0.9f, 0.85f)), panel = Mat("HousePanel", new Color(0.8f, 0.66f, 0.45f));
+        Material glass = Mat("HouseGlass", new Color(0.45f, 0.6f, 0.72f)), doorGreen = Mat("HouseDoor", new Color(0.18f, 0.32f, 0.24f));
+        Material gap = Mat("FloorGap", new Color(0.4f, 0.27f, 0.15f));
+
+        // ---- the fisherman's house (fish shop): a red Finnish cottage with white corners, door and porch towards the lake
+        Transform house = new GameObject("FishShop").transform;
+        house.SetParent(env, false);
+        float fy = 0f;
+        for (float x = -4.5f; x <= 4.5f; x += 1.5f)
+            for (float z = HouseZ - 3f; z <= HouseZ + 5f; z += 1f)
+                fy = Mathf.Max(fy, LakeGround2(x, z));
+        fy += 0.15f;
+        house.position = new Vector3(0, fy, HouseZ);
+        const float W = 7f, D = 6f, H = 2.8f, t = 0.15f;
+        // foundation ends 2 cm below the floor (no two surfaces at the same height: that is what made the floor flicker)
+        Prim(PrimitiveType.Cube, "Foundation", house, new Vector3(0, -0.87f, 0), new Vector3(W + 0.3f, 1.5f, D + 0.3f), stone);
+        Walkable(Prim(PrimitiveType.Cube, "Floor", house, new Vector3(0, -0.05f, 0), new Vector3(W - 0.1f, 0.1f, D - 0.1f), floorMat, true));
+        for (float x = -W / 2 + 0.4f; x < W / 2 - 0.1f; x += 0.4f)   // floorboards
+            Prim(PrimitiveType.Cube, "Board", house, new Vector3(x, 0.004f, 0), new Vector3(0.015f, 0.004f, D - 0.2f), gap);
+
+        // walls: red outside, light wood panelling inside
+        void Wall(string n, Vector3 c, Vector3 size, Vector3 inward)
+        {
+            Prim(PrimitiveType.Cube, n, house, c, size, red, true);
+            Vector3 ps = size; if (inward.x != 0) ps.x = 0.02f; else ps.z = 0.02f;
+            Prim(PrimitiveType.Cube, n + "Panel", house, c + inward * (t / 2 + 0.012f), ps, panel);
+        }
+        Wall("WallBack", new Vector3(0, H / 2, -D / 2), new Vector3(W, H, t), Vector3.forward);
+        Wall("WallLeft", new Vector3(-W / 2, H / 2, 0), new Vector3(t, H, D), Vector3.right);
+        Wall("WallRight", new Vector3(W / 2, H / 2, 0), new Vector3(t, H, D), Vector3.left);
+        const float door = 1.3f, doorH = 2.15f;
+        float side = (W - door) / 2f;
+        Wall("WallFrontL", new Vector3(-(door / 2 + side / 2), H / 2, D / 2), new Vector3(side, H, t), Vector3.back);
+        Wall("WallFrontR", new Vector3(door / 2 + side / 2, H / 2, D / 2), new Vector3(side, H, t), Vector3.back);
+        Wall("OverDoor", new Vector3(0, (doorH + H) / 2, D / 2), new Vector3(door, H - doorH, t), Vector3.back);
+        // vertical battens outside (board-and-batten), white corner boards
+        for (float x = -W / 2 + 0.25f; x < W / 2; x += 0.5f)
+        {
+            Prim(PrimitiveType.Cube, "Batten", house, new Vector3(x, H / 2, -D / 2 - t / 2 - 0.012f), new Vector3(0.06f, H, 0.025f), redDark);
+            if (Mathf.Abs(x) > door / 2 + 0.05f) Prim(PrimitiveType.Cube, "Batten", house, new Vector3(x, H / 2, D / 2 + t / 2 + 0.012f), new Vector3(0.06f, H, 0.025f), redDark);
+        }
+        for (float z = -D / 2 + 0.25f; z < D / 2; z += 0.5f)
+            foreach (int sx in new[] { -1, 1 })
+                Prim(PrimitiveType.Cube, "Batten", house, new Vector3(sx * (W / 2 + t / 2 + 0.012f), H / 2, z), new Vector3(0.025f, H, 0.06f), redDark);
+        foreach (int sx in new[] { -1, 1 })
+            foreach (int sz in new[] { -1, 1 })
+                Prim(PrimitiveType.Cube, "Corner", house, new Vector3(sx * (W / 2 + 0.02f), H / 2, sz * (D / 2 + 0.02f)), new Vector3(0.22f, H + 0.05f, 0.22f), white);
+        Prim(PrimitiveType.Cube, "Skirt", house, new Vector3(0, 0.08f, D / 2 + 0.11f), new Vector3(W + 0.1f, 0.16f, 0.04f), white);
+
+        // windows (white frames with a cross, on both sides of the wall)
+        void Window(Vector3 c, bool alongX)
+        {
+            foreach (float o in new[] { t / 2 + 0.03f, -(t / 2 + 0.03f) })
+            {
+                Vector3 n = alongX ? new Vector3(0, 0, Mathf.Sign(c.z) * o) : new Vector3(Mathf.Sign(c.x) * o, 0, 0);
+                Vector3 p = c + n;
+                Vector3 hor = alongX ? new Vector3(1.0f, 0.07f, 0.04f) : new Vector3(0.04f, 0.07f, 1.0f);
+                Vector3 ver = alongX ? new Vector3(0.07f, 0.9f, 0.04f) : new Vector3(0.04f, 0.9f, 0.07f);
+                Vector3 pane = alongX ? new Vector3(0.9f, 0.8f, 0.01f) : new Vector3(0.01f, 0.8f, 0.9f);
+                Prim(PrimitiveType.Cube, "Glass", house, c + n.normalized * (t / 2 + 0.026f), pane, glass);   // just outside the wall / the panelling
+                Prim(PrimitiveType.Cube, "FrameTop", house, p + Vector3.up * 0.45f, hor, white);
+                Prim(PrimitiveType.Cube, "FrameBottom", house, p - Vector3.up * 0.45f, hor, white);
+                Prim(PrimitiveType.Cube, "FrameMid", house, p, hor, white);
+                Vector3 sideOff = alongX ? Vector3.right * 0.5f : Vector3.forward * 0.5f;
+                Prim(PrimitiveType.Cube, "FrameL", house, p - sideOff, ver, white);
+                Prim(PrimitiveType.Cube, "FrameR", house, p + sideOff, ver, white);
+                Prim(PrimitiveType.Cube, "FrameC", house, p, ver, white);
+            }
+        }
+        Window(new Vector3(-2.3f, 1.5f, D / 2), true);
+        Window(new Vector3(2.3f, 1.5f, D / 2), true);
+        Window(new Vector3(-W / 2, 1.5f, 0.6f), false);
+        Window(new Vector3(W / 2, 1.5f, 0.6f), false);
+        // flower boxes under the front windows
+        Material[] flowers = { Mat("FlowerRed", new Color(0.85f, 0.15f, 0.15f)), Mat("FlowerYellow", new Color(0.95f, 0.8f, 0.2f)), Mat("FlowerWhite", new Color(0.95f, 0.95f, 0.95f)) };
+        foreach (int sx in new[] { -1, 1 })
+        {
+            Prim(PrimitiveType.Cube, "FlowerBox", house, new Vector3(sx * 2.3f, 0.95f, D / 2 + 0.2f), new Vector3(1.0f, 0.18f, 0.2f), white);
+            for (int i = 0; i < 7; i++)
+                Prim(PrimitiveType.Sphere, "Flower", house, new Vector3(sx * 2.3f - 0.42f + i * 0.14f, 1.1f, D / 2 + 0.2f + (i % 2) * 0.04f), Vector3.one * 0.09f, flowers[(i + (sx > 0 ? 1 : 0)) % 3]);
+        }
+        // door frame and the door, standing open into the house
+        foreach (int sx in new[] { -1, 1 })
+            Prim(PrimitiveType.Cube, "DoorFrame", house, new Vector3(sx * (door / 2 + 0.05f), doorH / 2, D / 2 + 0.03f), new Vector3(0.1f, doorH, t + 0.1f), white);
+        Prim(PrimitiveType.Cube, "DoorFrameTop", house, new Vector3(0, doorH + 0.05f, D / 2 + 0.03f), new Vector3(door + 0.2f, 0.1f, t + 0.1f), white);
+        Transform hinge = new GameObject("DoorHinge").transform;
+        hinge.SetParent(house, false);
+        hinge.localPosition = new Vector3(-door / 2, 0, D / 2 - 0.05f);
+        hinge.localRotation = Quaternion.Euler(0, 100f, 0);   // open, swung inside against the wall
+        Prim(PrimitiveType.Cube, "Door", hinge, new Vector3(door / 2 - 0.05f, doorH / 2, 0), new Vector3(door - 0.1f, doorH - 0.05f, 0.05f), doorGreen);
+        Prim(PrimitiveType.Sphere, "Knob", hinge, new Vector3(door - 0.2f, 1.0f, 0.05f), Vector3.one * 0.06f, white);
+
+        // porch: a deck in front of the door with two posts and a small roof
+        Walkable(Prim(PrimitiveType.Cube, "Porch", house, new Vector3(0, -0.06f, D / 2 + 0.9f), new Vector3(3.2f, 0.1f, 1.6f), plank, true));
+        Prim(PrimitiveType.Cube, "PorchBase", house, new Vector3(0, -0.6f, D / 2 + 0.9f), new Vector3(3.1f, 1.0f, 1.5f), stone);
+        Prim(PrimitiveType.Cube, "Step", house, new Vector3(0, -0.2f, D / 2 + 1.9f), new Vector3(1.4f, 0.12f, 0.4f), plank);
+        foreach (int sx in new[] { -1, 1 })
+            Prim(PrimitiveType.Cube, "PorchPost", house, new Vector3(sx * 1.45f, 1.2f, D / 2 + 1.6f), new Vector3(0.12f, 2.4f, 0.12f), white);
+        Prim(PrimitiveType.Cube, "PorchRoof", house, new Vector3(0, 2.55f, D / 2 + 0.85f), new Vector3(3.5f, 0.08f, 1.8f), roof, rot: Quaternion.Euler(-12f, 0, 0));
+
+        // roof: dark grey, overhanging, with a ridge and a chimney
+        foreach (int sx in new[] { -1, 1 })
+            Prim(PrimitiveType.Cube, "Roof", house, new Vector3(sx * (W / 4f + 0.15f), H + 0.72f, 0), new Vector3(W / 2f + 1.0f, 0.12f, D + 1.0f), roof, rot: Quaternion.Euler(0, 0, -sx * 26f));
+        Prim(PrimitiveType.Cube, "Ridge", house, new Vector3(0, H + 1.5f, 0), new Vector3(0.25f, 0.12f, D + 1.0f), roof);
+        foreach (int sz in new[] { -1, 1 })
+        {
+            GameObject gable = MeshObject("Gable", house, GableMesh(3.24f, 1.58f, t), red);   // triangle under the roof
+            gable.transform.localPosition = new Vector3(0, H, sz * D / 2);
+            foreach (int sx in new[] { -1, 1 })   // white barge boards along the roof edge
+                Prim(PrimitiveType.Cube, "Barge", house, new Vector3(sx * (W / 4f + 0.15f), H + 0.72f, sz * (D / 2 + 0.52f)), new Vector3(W / 2f + 1.0f, 0.16f, 0.05f), white, rot: Quaternion.Euler(0, 0, -sx * 26f));
+        }
+        Prim(PrimitiveType.Cube, "Chimney", house, new Vector3(1.6f, H + 1.4f, -1.2f), new Vector3(0.5f, 1.4f, 0.5f), Mat("Brick", new Color(0.5f, 0.28f, 0.2f)));
+        Prim(PrimitiveType.Cube, "ChimneyTop", house, new Vector3(1.6f, H + 2.12f, -1.2f), new Vector3(0.6f, 0.08f, 0.6f), stone);
+        Prim(PrimitiveType.Cube, "Ceiling", house, new Vector3(0, H - 0.04f, 0), new Vector3(W - 0.2f, 0.06f, D - 0.2f), white);
+        for (float z = -D / 2 + 1f; z < D / 2; z += 1.25f)
+            Prim(PrimitiveType.Cube, "Beam", house, new Vector3(0, H - 0.12f, z), new Vector3(W - 0.2f, 0.12f, 0.12f), wood);
+        TextMeshPro sign = Text("ShopSign", house, new Vector3(0, doorH + 0.38f, D / 2 + t / 2 + 0.06f), new Vector2(2.2f, 0.4f), "Kalakauppa", new Color(1f, 0.95f, 0.8f), 2f);
+        sign.transform.localRotation = Quaternion.Euler(0, 180, 0);
+        Localize(sign, "Kalakauppa", "Fish shop");
+        Prim(PrimitiveType.Cube, "SignBoard", house, new Vector3(0, doorH + 0.38f, D / 2 + t / 2 + 0.035f), new Vector3(2.1f, 0.45f, 0.03f), dark);
+
+        // outside: lanterns by the door, a bench, a barrel with oars, a fishing net on the wall
+        foreach (int sx in new[] { -1, 1 })
+        {
+            GameObject lan = Kit(TownKit + "lantern.fbx", house, new Vector3(sx * 0.95f, 1.75f, D / 2 + 0.15f), Quaternion.identity, 0.6f);
+            if (!lan) Prim(PrimitiveType.Cube, "Lantern", house, new Vector3(sx * 0.95f, 1.85f, D / 2 + 0.15f), new Vector3(0.15f, 0.25f, 0.15f), GlowMat("LampGlow", new Color(1f, 0.9f, 0.7f)));
+        }
+        Furniture("bench", house, new Vector3(-2.3f, 0, D / 2 + 0.5f), 180f);
+        Prim(PrimitiveType.Cylinder, "Barrel", house, new Vector3(2.6f, 0.45f, D / 2 + 0.5f), new Vector3(0.6f, 0.45f, 0.6f), dark);
+        for (int i = 0; i < 2; i++)
+            Prim(PrimitiveType.Cylinder, "Oar", house, new Vector3(3.0f + i * 0.12f, 1.1f, D / 2 + 0.25f), new Vector3(0.05f, 1.0f, 0.05f), wood, rot: Quaternion.Euler(0, 0, 14f + i * 6f));
+        Material net = Mat("Net", new Color(0.75f, 0.72f, 0.6f));
+        for (int i = 0; i < 7; i++)
+        {
+            Prim(PrimitiveType.Cube, "NetV", house, new Vector3(-W / 2 - 0.12f, 1.4f, -1.6f + i * 0.2f), new Vector3(0.01f, 1.1f, 0.012f), net);
+            Prim(PrimitiveType.Cube, "NetH", house, new Vector3(-W / 2 - 0.12f, 0.9f + i * 0.16f, -1.0f), new Vector3(0.01f, 0.012f, 1.25f), net);
+        }
+        Light lamp = new GameObject("Lamp").AddComponent<Light>();
+        lamp.transform.SetParent(house, false);
+        lamp.transform.localPosition = new Vector3(0, H - 0.5f, -0.3f);
+        lamp.type = LightType.Point; lamp.range = 7.5f; lamp.intensity = 1.4f; lamp.color = new Color(1f, 0.88f, 0.7f);
+        Prim(PrimitiveType.Cylinder, "LampCord", house, new Vector3(0, H - 0.25f, -0.3f), new Vector3(0.02f, 0.2f, 0.02f), dark);
+        Prim(PrimitiveType.Sphere, "LampShade", house, new Vector3(0, H - 0.47f, -0.3f), new Vector3(0.45f, 0.2f, 0.45f), Mat("LampShade", new Color(0.2f, 0.35f, 0.3f)));
+        Prim(PrimitiveType.Sphere, "LampBulb", house, new Vector3(0, H - 0.55f, -0.3f), Vector3.one * 0.14f, GlowMat("LampGlow", new Color(1f, 0.9f, 0.7f)));
+
+        // inside: rug, table with two chairs, shelves, rods on the wall, a pike trophy
+        GameObject rug = Furniture("rugRectangle", house, new Vector3(0, 0.008f, 0.9f), 90f, FurnitureScale * 1.4f);
+        if (rug) foreach (var rr in rug.GetComponentsInChildren<Renderer>())
+            {
+                var ms = rr.sharedMaterials;
+                for (int i = 0; i < ms.Length; i++) ms[i] = i == 0 ? Mat("RugBlue", new Color(0.3f, 0.42f, 0.58f)) : Mat("RugLight", new Color(0.85f, 0.8f, 0.68f));
+                rr.sharedMaterials = ms;
+            }
+        Furniture("tableRound", house, new Vector3(2.4f, 0, 1.4f), 0f, FurnitureScale * 0.8f);
+        Furniture("chair", house, new Vector3(2.4f, 0, 0.85f), 0f, FurnitureScale * 0.8f);
+        Furniture("chair", house, new Vector3(2.4f, 0, 1.95f), 180f, FurnitureScale * 0.8f);
+        Furniture("bookcaseOpenLow", house, new Vector3(-W / 2 + 0.3f, 0, 0.9f), 90f);
+        Furniture("pottedPlant", house, new Vector3(-W / 2 + 0.4f, 0, 2.5f), 0f);
+        Furniture("coatRackStanding", house, new Vector3(W / 2 - 0.4f, 0, 2.6f), 0f);
+        for (int i = 0; i < 3; i++)   // fishing rods on the left wall
+            Prim(PrimitiveType.Cylinder, "WallRod", house, new Vector3(-W / 2 + 0.12f, 1.4f, -1.9f + i * 0.25f), new Vector3(0.025f, 1.1f, 0.025f), dark, rot: Quaternion.Euler(0, 0, -8f));
+        Transform plaque = new GameObject("Trophy").transform;
+        plaque.SetParent(house, false);
+        plaque.localPosition = new Vector3(-1.9f, 1.95f, -D / 2 + 0.11f);
+        Prim(PrimitiveType.Cube, "Plaque", plaque, Vector3.zero, new Vector3(0.9f, 0.4f, 0.04f), wood);
+        GameObject pike = BookFish(plaque, LakeKinds2()[2], false);
+        pike.transform.localPosition = new Vector3(0, 0, 0.08f);
+        pike.transform.localScale = Vector3.one * 2.8f;
+        pike.transform.localRotation = Quaternion.Euler(0, -90f, 0);
+
+        // counter, the fisher behind it, crates and a barrel
+        Prim(PrimitiveType.Cube, "Counter", house, new Vector3(0, 0.5f, -1.6f), new Vector3(3.2f, 1.0f, 0.6f), dark, true);
+        Prim(PrimitiveType.Cube, "CounterTop", house, new Vector3(0, 1.02f, -1.6f), new Vector3(3.3f, 0.05f, 0.7f), wood);
+        for (int i = 0; i < 3; i++)
+            Prim(PrimitiveType.Cube, "Crate", house, new Vector3(2.6f, 0.25f + i * 0.5f, -2.4f + (i % 2) * 0.1f), new Vector3(0.6f, 0.48f, 0.6f), plank, rot: Quaternion.Euler(0, i * 12f, 0));
+        Prim(PrimitiveType.Cylinder, "Barrel", house, new Vector3(-2.8f, 0.45f, 1.9f), new Vector3(0.6f, 0.45f, 0.6f), dark);
+        var models = FindPeopleModels().FindAll(m => !m.name.StartsWith("Construction"));
+        AnimationClip idle = ClipAt(AnimDir + "NPC_Idle.fbx"), talk = ClipAt(AnimDir + "NPC_Talking.fbx");
+        Animator keeper = null;
+        if (models.Count > 0 && idle != null)
+        {
+            GameObject m = (GameObject)PrefabUtility.InstantiatePrefab(models[3 % models.Count]);
+            m.name = "Shopkeeper";
+            m.transform.SetParent(house, false);
+            m.transform.localPosition = new Vector3(-0.3f, 0f, -2.25f);
+            m.transform.localRotation = Quaternion.identity;   // facing the door
+            keeper = m.GetComponent<Animator>();
+            keeper.runtimeAnimatorController = TalkController("Shopkeeper.controller", idle, talk ? talk : idle, true);
+            keeper.applyRootMotion = false;
+            foreach (var r in m.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+
+        // ---- the jetty: from the shore out into the water, your boat waits at its end
+        Transform jetty = new GameObject("Jetty").transform;
+        jetty.SetParent(env, false);
+        const float deckY = 0.55f, jettyStart = -69.5f;
+        float len = JettyEndZ - jettyStart, mid = (JettyEndZ + jettyStart) / 2f;
+        Walkable(Prim(PrimitiveType.Cube, "Deck", jetty, new Vector3(0, deckY - 0.05f, mid), new Vector3(1.6f, 0.1f, len), plank, true));
+        for (float z = jettyStart + 0.4f; z < JettyEndZ; z += 0.5f)
+            Prim(PrimitiveType.Cube, "Gap", jetty, new Vector3(0, deckY + 0.004f, z), new Vector3(1.6f, 0.004f, 0.03f), dark);   // just above the deck: no flicker
+        for (float z = jettyStart + 1f; z <= JettyEndZ + 0.01f; z += 2.5f)
+            foreach (int s in new[] { -1, 1 })
+                Prim(PrimitiveType.Cylinder, "Post", jetty, new Vector3(s * 0.75f, deckY - 1.0f, z), new Vector3(0.14f, 1.1f, 0.14f), dark);
+        Prim(PrimitiveType.Cylinder, "Bollard", jetty, new Vector3(0.6f, deckY + 0.2f, JettyEndZ - 1.2f), new Vector3(0.18f, 0.2f, 0.18f), dark);
+
+        // ---- your boat starts at the jetty; it has to move, so it must not be batched with the static scenery
+        Transform boat = GameObject.Find("Boat (you)").transform;
+        foreach (Transform b in boat.GetComponentsInChildren<Transform>(true)) GameObjectUtility.SetStaticEditorFlags(b.gameObject, 0);
+
+        // ---- free mode only (switched on by LakeFreeRoam)
+        LakeFreeRoam roam = new GameObject("LakeFreeRoam").AddComponent<LakeFreeRoam>();
+        Transform root = new GameObject("FreeRoamOnly").transform;
+        root.SetParent(roam.transform, false);
+        roam.root = root.gameObject;
+        roam.player = caster.transform;
+        roam.head = caster.head;
+        roam.boat = boat;
+        roam.caster = caster;
+        roam.game = game;
+        roam.school = school;
+        roam.seatHead = new Vector3(0, BoatSeatY + 0.85f, RearSeatZ);
+        foreach (var sp in extraSpots) sp.transform.SetParent(root, true);
+        roam.extraSpots = extraSpots.ToArray();
+        Transform Marker(string n, Vector3 p, float yaw)
+        {
+            Transform m = new GameObject(n).transform;
+            m.SetParent(root, false);
+            m.SetPositionAndRotation(p, Quaternion.Euler(0, yaw, 0));
+            return m;
+        }
+        roam.spawn = Marker("Spawn", new Vector3(2.4f, LakeGround2(2.4f, -73.3f), -73.3f), 0f);
+        roam.dock = Marker("Dock", new Vector3(1.75f, 0f, JettyEndZ - 1.6f), 0f);
+        roam.jettyStand = Marker("JettyStand", new Vector3(0f, deckY, JettyEndZ - 2f), 180f);
+        // on land the menu stands by the house door, facing the path (it would block the view if it floated behind you)
+        float mx = -3.4f, mz = HouseZ + 5.3f;
+        roam.menuAnchor = Marker("MenuAnchor", new Vector3(mx, LakeGround2(mx, mz) + 1.55f, mz), 165f);
+        Prim(PrimitiveType.Cylinder, "MenuPost", root, new Vector3(mx, LakeGround2(mx, mz) + 0.6f, mz + 0.08f), new Vector3(0.08f, 0.6f, 0.08f), dark);
+        var obstacles = new List<Transform>();
+        foreach (var f in game.fishers) if (f) obstacles.Add(f.transform);
+        roam.obstacles = obstacles.ToArray();
+        // walkable shore (invisible, follows the ground), the jetty deck and the house floor
+        GameObject shore = new GameObject("ShoreWalk");
+        shore.transform.SetParent(root, false);
+        shore.AddComponent<MeshCollider>().sharedMesh = ShoreColliderMesh();
+        Walkable(shore);
+        roam.walkables = new Collider[] { shore.GetComponent<Collider>(), jetty.Find("Deck").GetComponent<Collider>(), house.Find("Floor").GetComponent<Collider>(), house.Find("Porch").GetComponent<Collider>() };
+
+        // "Get in" on the jetty end, "Drive/Fish" and "Get out" in the boat
+        Material btn = Mat("RoamButton", new Color(0.2f, 0.4f, 0.55f));
+        MenuButton getIn = MakeMenuButton(root, "GetIn", new Vector3(0.55f, deckY + 1.35f, JettyEndZ - 1.2f), "Nouse veneeseen", btn, MenuButton.Action.Custom, null, 0.4f);
+        getIn.transform.rotation = Quaternion.Euler(0, 15f, 0);   // facing you as you walk out on the jetty
+        LocalizeLabel(getIn, "Nouse\nveneeseen", "Get in\nthe boat");
+        getIn.normalColor = btn.color; getIn.hoverColor = new Color(0.35f, 0.7f, 1f);
+        roam.getIn = getIn;
+        Transform controls = new GameObject("BoatControls").transform;
+        controls.SetParent(boat, false);
+        roam.boatControls = controls.gameObject;
+        Vector3 headL = roam.seatHead;
+        MenuButton Ctl(string n, Vector3 p, string fi, string en)
+        {
+            MenuButton b = MakeMenuButton(controls, n, p, fi, btn, MenuButton.Action.Custom, null, 0.18f);
+            b.transform.localRotation = Quaternion.LookRotation(p - headL);
+            LocalizeLabel(b, fi, en);
+            b.normalColor = btn.color; b.hoverColor = new Color(0.35f, 0.7f, 1f);
+            return b;
+        }
+        roam.driveToggle = Ctl("DriveToggle", new Vector3(-0.58f, 0.64f, -0.25f), "Kalasta", "Fish");
+        roam.getOut = Ctl("GetOut", new Vector3(-0.58f, 0.36f, -0.25f), "Maihin", "Get out");
+        AudioSource motor = new GameObject("Motor").AddComponent<AudioSource>();
+        motor.transform.SetParent(boat, false);
+        motor.spatialBlend = 0.6f; motor.playOnAwake = false;
+        roam.motor = motor;
+
+        // the shop: sell button on the counter, what the fisher says, your money and the prices
+        MenuButton sell = MakeMenuButton(root, "Sell", house.TransformPoint(new Vector3(0.9f, 1.25f, -1.35f)), "Myy kalat", Mat("SellButton", new Color(0.2f, 0.5f, 0.25f)), MenuButton.Action.Custom, null, 0.45f);
+        sell.transform.rotation = Quaternion.Euler(0, 180, 0);
+        LocalizeLabel(sell, "Myy\nkalat", "Sell\nfish");
+        sell.normalColor = new Color(0.2f, 0.5f, 0.25f); sell.hoverColor = new Color(0.4f, 0.85f, 0.45f);
+        roam.sell = sell;
+        TextMeshPro speech = Text("Speech", root, house.TransformPoint(new Vector3(-0.3f, 2.25f, -1.9f)), new Vector2(2.8f, 0.5f), "", Color.white, 1.6f);
+        speech.transform.rotation = Quaternion.Euler(0, 180, 0);
+        roam.speech = speech;
+        Transform board = new GameObject("MoneyBoard").transform;
+        board.SetParent(root, false);
+        board.SetPositionAndRotation(house.TransformPoint(new Vector3(2.0f, 1.75f, -2.9f)), Quaternion.Euler(0, 180, 0));
+        Prim(PrimitiveType.Cube, "Bg", board, new Vector3(0, 0, 0.02f), new Vector3(1.9f, 1.25f, 0.04f), Mat("ChalkBoard", new Color(0.13f, 0.2f, 0.17f)));
+        roam.moneyBoard = Text("Money", board, new Vector3(0, 0.42f, -0.01f), new Vector2(1.7f, 0.3f), "", new Color(1f, 0.9f, 0.5f), 1.4f);
+        string fiList = "<b>Hinnat</b>\nHauki 12 €   Nieriä 10 €\nTaimen 8 €   Karppi 7 €\nLahna 5 €   Ahven 4 €";
+        string enList = "<b>Prices</b>\nPike 12 €   Char 10 €\nTrout 8 €   Carp 7 €\nBream 5 €   Perch 4 €";
+        TextMeshPro prices = Text("Prices", board, new Vector3(0, -0.15f, -0.01f), new Vector2(1.7f, 0.8f), fiList, new Color(0.95f, 0.95f, 0.9f), 1.0f);
+        Localize(prices, fiList, enList);
+        roam.shopkeeper = keeper;
+    }
+
+    /// Triangular gable wall (both sides), base 2*halfWidth at y = 0, apex at y = height, `thick` deep.
+    static Mesh GableMesh(float halfWidth, float height, float thick)
+    {
+        float z = thick / 2f;
+        Vector3 a = new Vector3(-halfWidth, 0, 0), b = new Vector3(halfWidth, 0, 0), c = new Vector3(0, height, 0);
+        var v = new List<Vector3> { a - Vector3.forward * z, c - Vector3.forward * z, b - Vector3.forward * z, a + Vector3.forward * z, b + Vector3.forward * z, c + Vector3.forward * z };
+        Mesh m = new Mesh { name = "HouseGable" };
+        m.SetVertices(v);
+        m.SetTriangles(new List<int> { 0, 1, 2, 3, 4, 5 }, 0);
+        m.RecalculateNormals(); m.RecalculateBounds();
+        return SaveMesh(m, MeshDir + "/HouseGable.asset");
+    }
+
+    /// Invisible collider over the dry shore around the lake, so you can walk there (not in the water, not in the river).
+    static Mesh ShoreColliderMesh()
+    {
+        var verts = new List<Vector3>(); var tris = new List<int>();
+        var radii = new List<float>();
+        for (float r = 64f; r < 112f; r += 1.5f) radii.Add(r);
+        const int seg = 180;
+        for (int i = 0; i < radii.Count; i++)
+            for (int s = 0; s <= seg; s++)
+            {
+                float a = s / (float)seg * Mathf.PI * 2f;
+                float x = Mathf.Sin(a) * radii[i], z = Mathf.Cos(a) * radii[i];
+                verts.Add(new Vector3(x, LakeGround2(x, z), z));
+            }
+        Vector2 d = new Vector2(Mathf.Sin(RiverAngle * Mathf.Deg2Rad), Mathf.Cos(RiverAngle * Mathf.Deg2Rad));
+        for (int i = 0; i < radii.Count - 1; i++)
+            for (int s = 0; s < seg; s++)
+            {
+                int a = i * (seg + 1) + s, b = a + 1, c = a + seg + 1, e = c + 1;
+                Vector3 m = (verts[a] + verts[b] + verts[c] + verts[e]) / 4f;
+                if (m.y < 0.05f) continue;   // water
+                if (m.x * d.x + m.z * d.y > 50f && Mathf.Abs(m.x * d.y - m.z * d.x) < 7f) continue;   // river
+                if (Mathf.Abs(m.x) < 3.7f && m.z < HouseZ + 3.2f && m.z > HouseZ - 3.2f) continue;   // the house has its own floor
+                tris.Add(a); tris.Add(c); tris.Add(b); tris.Add(b); tris.Add(c); tris.Add(e);
+            }
+        Mesh mesh = new Mesh { name = "LakeShoreWalk", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+        mesh.SetVertices(verts);
+        mesh.SetTriangles(tris, 0);
+        mesh.RecalculateNormals(); mesh.RecalculateBounds();
+        return SaveMesh(mesh, MeshDir + "/LakeShoreWalk.asset");
     }
 
     // ------------------------------------------------------------------ fish book (free mode)
@@ -325,8 +695,8 @@ public static partial class EthicsSceneBuilder
             "You share the fish with three other fishers. Every fish someone catches is one fish less for everybody, and the fish can only breed if enough of them are left. " +
             "Catch <b>10 fish in 5 rounds</b> and you win a prize. Each round you decide how many fish you take: 0, 1 or 2.\n" + perkEn[place] + "\n\n" + howEn + "\n<b>You decide!</b>", null, true);
         game.freeInstructions = InstructionScreen(player, "Fishing2Free_" + place, "Vapaa kalastus", "Free fishing",
-            "Kalasta niin paljon kuin haluat – kaloja riittää.\n" + perkFi[place] + "\n<b>Veneessäsi on kalakirja:</b> katso sitä ja napauta. Jokainen uusi kalalaji, jonka saat, lisätään kirjaan.\n\n" + howFi + "\n<size=85%>Valikosta pääset takaisin luokkahuoneeseen.</size>",
-            "Fish as much as you like – there are plenty of fish.\n" + perkEn[place] + "\n<b>There is a fish book in your boat:</b> look at it and tap. Every new kind of fish you catch is added to it.\n\n" + howEn + "\n<size=85%>The menu takes you back to the classroom.</size>", null, false);
+            "Kalasta niin paljon kuin haluat – kaloja riittää.\n" + (place == 0 ? "<b>Aloitat talon luona.</b> Kävele laiturille ja nouse veneeseen. Pidä nappia painettuna ajaaksesi ja kallista päätä kääntyäksesi. Paina \"Kalasta\", kun haluat kalastaa. Laatikkoosi mahtuu 10 kalaa – myy ne talossa kalastajalle.\n" : perkFi[place]) + "\n<b>Veneessäsi on kalakirja:</b> katso sitä ja napauta. Jokainen uusi kalalaji, jonka saat, lisätään kirjaan.\n\n" + howFi + "\n<size=85%>Valikosta pääset takaisin luokkahuoneeseen.</size>",
+            "Fish as much as you like – there are plenty of fish.\n" + (place == 0 ? "<b>You start at the house.</b> Walk to the jetty and get into your boat. Hold the button to drive and tilt your head to steer. Press \"Fish\" when you want to fish. Your box holds 10 fish – sell them to the fisher in the house.\n" : perkEn[place]) + "\n<b>There is a fish book in your boat:</b> look at it and tap. Every new kind of fish you catch is added to it.\n\n" + howEn + "\n<size=85%>The menu takes you back to the classroom.</size>", null, false);
         if (game.lakeDead)
             foreach (var t in game.lakeDead.panel.GetComponentsInChildren<TMP_Text>(true))
                 if (t.name == "Title") Localize(t, nameFi[place] + " on kuollut", "The " + nameEn[place] + " is dead");
@@ -699,7 +1069,7 @@ public static partial class EthicsSceneBuilder
         {
             float a = (float)g.NextDouble() * Mathf.PI * 2f, r = Mathf.Lerp(r0, r1, (float)g.NextDouble());
             float x = Mathf.Sin(a) * r, z = Mathf.Cos(a) * r, h = LakeGround2(x, z);
-            if (h < hMin || h > hMax || NearHut(x, z)) return null;
+            if (h < hMin || h > hMax || NearHut(x, z) || HouseArea(x, z)) return null;
             return new Vector3(x, h - 0.03f, z);
         }
         Transform grass = new GameObject("Grass").transform;
