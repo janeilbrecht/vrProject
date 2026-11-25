@@ -566,17 +566,22 @@ public static partial class EthicsSceneBuilder
     }
 
     [MenuItem("Ethics/Build settings: Trolley app")]
-    static void BuildSettingsTrolley() => SetApp(TrolleyScenes);
+    static void BuildSettingsTrolley() => SetApp(TrolleyScenes, "Risteys", "risteys");
 
     [MenuItem("Ethics/Build settings: Fishing app")]
-    static void BuildSettingsFishing() => SetApp(FishingScenes);
+    static void BuildSettingsFishing() => SetApp(FishingScenes, "Kalastus", "kalastus");
 
     [MenuItem("Ethics/Build settings: Max Fishing app")]
-    static void BuildSettingsFishing2() => SetApp(Fishing2AppScenes);
+    static void BuildSettingsFishing2() => SetApp(Fishing2AppScenes, "Kalastus", "kalastus");
 
     /// Only this app's scenes enabled, its classroom first (the start scene of the build).
-    static void SetApp(string[] scenes)
+    /// Also sets the app's name on the phone (and the APK / Xcode project name) and its ID,
+    /// so the trolley and the fishing app can both be installed. Both fishing versions share the ID: the new one replaces the old.
+    static void SetApp(string[] scenes, string appName, string idSuffix)
     {
+        PlayerSettings.productName = appName;
+        PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.iOS, "de.max." + idSuffix);
+        PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Android, "de.max." + idSuffix);
         var list = new List<EditorBuildSettingsScene>();
         foreach (string p in scenes) list.Add(new EditorBuildSettingsScene(p, true));
         foreach (EditorBuildSettingsScene s in EditorBuildSettings.scenes)

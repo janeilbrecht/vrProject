@@ -125,6 +125,7 @@ public class FishingCaster : MonoBehaviour
         Quaternion yaw = Quaternion.LookRotation(Flat(head.forward));
         rodRoot.position = head.position + yaw * new Vector3(0.32f, -0.55f, 0.2f);
         rodRoot.rotation = yaw * Quaternion.Euler(-35f + rodSwing, 0f, 0f);
+        if (rodRoot.gameObject.activeSelf == FishBook.IsOpen) rodRoot.gameObject.SetActive(!FishBook.IsOpen);   // the rod would be in front of the open fish book
 
         line.enabled = bobber.gameObject.activeSelf;
         if (line.enabled) { line.SetPosition(0, rodTip.position); line.SetPosition(1, bobber.position); }
@@ -209,7 +210,7 @@ public class FishingCaster : MonoBehaviour
     bool PressBegan()
     {
         if (debugHold > 0f) return true;
-        if (CameraInteract.selected != null || InstructionOverlay.IsOpen) return false;
+        if (CameraInteract.selected != null || InstructionOverlay.IsOpen || FishBook.IsOpen) return false;
         Touchscreen ts = Touchscreen.current;
         if (ts != null)
             foreach (var t in ts.touches)
@@ -315,6 +316,7 @@ public class FishingCaster : MonoBehaviour
                             game.school.MoveHotspot(old, spot.transform.position);
                         }
                         Hint(Loc.T("<color=#80ff80>Sait sen!</color>", "<color=#80ff80>Got it!</color>"));
+                        if (GameSettings.FishingFreeMode && FishBook.Instance) FishBook.Instance.Record(fish);   // fish book (free mode): may say "new fish!"
                         yield return game.Reel(0, fish, fish.position, bobber);
                     }
                     else

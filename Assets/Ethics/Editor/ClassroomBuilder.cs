@@ -76,7 +76,12 @@ public static partial class EthicsSceneBuilder
 
         Transform room = new GameObject("Classroom").transform;
         float w = RoomHalfX * 2f, d = RoomFrontZ - RoomBackZ, cz = (RoomFrontZ + RoomBackZ) / 2f;
-        Walkable(Prim(PrimitiveType.Cube, "Floor", room, new Vector3(0, -0.05f, cz), new Vector3(w, 0.1f, d), floorMat));
+        GameObject floorGo = Prim(PrimitiveType.Cube, "Floor", room, new Vector3(0, -0.05f, cz), new Vector3(w, 0.1f, d), floorMat);
+        Walkable(floorGo);
+        // you can't teleport right up to a wall (your head would be in it and you would look outside)
+        TeleportArea area = floorGo.AddComponent<TeleportArea>();
+        area.min = new Vector2(-RoomHalfX + 0.75f, RoomBackZ + 0.75f);
+        area.max = new Vector2(RoomHalfX - 0.75f, RoomFrontZ - 1.0f);
         for (float x = -RoomHalfX + 0.25f; x < RoomHalfX; x += 0.5f)   // floorboard lines
             Prim(PrimitiveType.Cube, "Board", room, new Vector3(x, 0.001f, cz), new Vector3(0.01f, 0.002f, d), Mat("FloorGap", new Color(0.4f, 0.27f, 0.15f)));
         Prim(PrimitiveType.Cube, "Ceiling", room, new Vector3(0, RoomHeight, cz), new Vector3(w, 0.1f, d), ceiling);

@@ -48,7 +48,7 @@ public static partial class EthicsSceneBuilder
         caster.tapCast = true;
         // swirls all around the boat, some far out; a fished-out swirl moves to where you are not looking
         caster.relocateSpots = true;
-        caster.maxDistance = 18f; caster.spotMinDistance = 4f; caster.spotMaxDistance = 17f;
+        caster.maxDistance = 12f; caster.spotMinDistance = 4f; caster.spotMaxDistance = 11.5f;   // (a third nearer than before: far ones were too hard to reach)
         if (place == 2) caster.spotZRange = new Vector2(River2Z - River2Half + 5f, River2Z + River2Half - 5f);
         // swirls: brighter, above the waves and drawn after the water, with twinkling glints
         Material ring2 = Mat("SwirlRing2", new Color(0.85f, 1f, 1f, 1f), "Sprites/Default"); ring2.renderQueue = 3100;
@@ -79,22 +79,23 @@ public static partial class EthicsSceneBuilder
         {
             case 0:   // lake: the balanced original
                 game.startFish = 26; game.maxFish = 26; game.growthRate = 0.25f;
-                caster.fightStrength = 0.5f; caster.escapeTime = 1.8f; caster.reelSpeed = 1.5f;
+                caster.fightStrength = 0.5f; caster.escapeTime = 2.6f; caster.reelSpeed = 1.5f;
                 break;
             case 1:   // sea: more and bigger fish that fight harder, but they breed slowly
                 game.startFish = 30; game.maxFish = 30; game.growthRate = 0.12f;
-                caster.fightStrength = 0.8f; caster.escapeTime = 1.4f; caster.reelSpeed = 1.15f;
+                caster.fightStrength = 0.8f; caster.escapeTime = 2.1f; caster.reelSpeed = 1.15f;
                 game.crateScale = 0.42f; game.ambiencePitch = 0.7f;
                 game.thrivingWater = new Color(0.05f, 0.32f, 0.45f, 0.5f);
                 game.deadWater = new Color(0.3f, 0.27f, 0.18f, 0.95f);
                 break;
             case 2:   // river: the current pushes the fish downstream (to your right), fish breed fast
                 game.startFish = 22; game.maxFish = 26; game.growthRate = 0.4f;
-                caster.fightStrength = 0.45f; caster.pullBias = 0.45f; caster.escapeTime = 1.6f; caster.reelSpeed = 1.6f;
+                caster.fightStrength = 0.45f; caster.pullBias = 0.45f; caster.escapeTime = 2.3f; caster.reelSpeed = 1.6f;
                 game.crateScale = 0.62f; game.ambiencePitch = 1.35f;
                 game.thrivingWater = new Color(0.12f, 0.4f, 0.36f, 0.33f);
                 break;
         }
+        FishBookIn(place, caster);
         if (game.birds) { game.birds.gulls = place == 1; if (place == 1) game.birds.volume = 0.35f; }
         // the waves may rise a little above the old water mask inside the boats: put the mask higher (it only hides water)
         foreach (Transform t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include))
@@ -156,6 +157,144 @@ public static partial class EthicsSceneBuilder
         };
     }
 
+    // ------------------------------------------------------------------ fish book (free mode)
+
+    static (string model, string name, float length, Vector3 stretch, (string mat, Color col)[] colours)[] LakeKinds2()
+    {
+        // the same six lake fish as the original game
+        return new (string, string, float, Vector3, (string, Color)[])[]
+        {
+            ("Fish1", "Trout", 0.55f, Vector3.one, new[] { ("Bottom", new Color(0.86f, 0.86f, 0.8f)), ("Top", new Color(0.42f, 0.42f, 0.3f)), ("Fins", new Color(0.75f, 0.55f, 0.5f)) }),
+            ("Fish1", "Char", 0.5f, Vector3.one, new[] { ("Bottom", new Color(0.9f, 0.45f, 0.2f)), ("Top", new Color(0.3f, 0.36f, 0.34f)), ("Fins", new Color(0.92f, 0.5f, 0.3f)) }),
+            ("Fish1", "Pike", 0.8f, new Vector3(0.75f, 0.75f, 1f), new[] { ("Bottom", new Color(0.85f, 0.85f, 0.6f)), ("Top", new Color(0.25f, 0.38f, 0.18f)), ("Fins", new Color(0.55f, 0.45f, 0.25f)) }),
+            ("Fish2", "Carp", 0.6f, Vector3.one, new[] { ("Body", new Color(0.72f, 0.55f, 0.25f)), ("Fins", new Color(0.6f, 0.35f, 0.2f)), ("Front", new Color(0.6f, 0.48f, 0.25f)) }),
+            ("Fish2", "Bream", 0.45f, Vector3.one, new[] { ("Body", new Color(0.7f, 0.72f, 0.72f)), ("Fins", new Color(0.45f, 0.45f, 0.48f)), ("Front", new Color(0.62f, 0.64f, 0.66f)) }),
+            ("Fish3", "Perch", 0.35f, Vector3.one, new[] { ("Body", new Color(0.62f, 0.68f, 0.3f)), ("Stripes", new Color(0.18f, 0.25f, 0.12f)), ("Outline", new Color(0.85f, 0.4f, 0.15f)) }),
+        };
+    }
+
+    static readonly Dictionary<string, (string fi, string en)> FishNames = new Dictionary<string, (string, string)>
+    {
+        { "Trout", ("Taimen", "Trout") }, { "Char", ("Nieriä", "Arctic char") }, { "Pike", ("Hauki", "Pike") },
+        { "Carp", ("Karppi", "Carp") }, { "Bream", ("Lahna", "Bream") }, { "Perch", ("Ahven", "Perch") },
+        { "Cod", ("Turska", "Cod") }, { "Tuna", ("Tonnikala", "Tuna") }, { "SeaSalmon", ("Merilohi", "Sea salmon") },
+        { "Mackerel", ("Makrilli", "Mackerel") }, { "Pollock", ("Seiti", "Saithe") }, { "SeaBream", ("Kultaotsa-ahven", "Sea bream") },
+        { "Salmon", ("Lohi", "Salmon") }, { "RiverTrout", ("Purotaimen", "Brown trout") }, { "Grayling", ("Harjus", "Grayling") },
+        { "RiverPerch", ("Ahven", "Perch") }, { "RiverChar", ("Nieriä", "Char") }, { "Chub", ("Turpa", "Chub") },
+    };
+
+    /// One fish for the book, all the same length, seen from the side; `silhouette` = all black.
+    static GameObject BookFish(Transform parent, (string model, string name, float length, Vector3 stretch, (string mat, Color col)[] colours) k, bool silhouette)
+    {
+        GameObject holder = new GameObject(silhouette ? "Silhouette" : "Colour");   // built at the origin, then moved into the book
+        Material black = Mat("FishSilhouette", new Color(0.02f, 0.02f, 0.03f), "Unlit/Color");
+        string path = "Assets/Ethics/FishModels/" + k.model + ".obj";
+        GameObject m = AssetDatabase.LoadAssetAtPath<GameObject>(path) != null ? Kit(path, holder.transform, Vector3.zero, Quaternion.identity, 1f) : null;
+        if (m != null)
+        {
+            Bounds bb = WorldBounds(m);
+            float sc = 0.26f / bb.size.z;
+            m.transform.localScale = Vector3.Scale(Vector3.one * sc, k.stretch);
+            m.transform.localPosition = -Vector3.Scale(bb.center * sc, k.stretch);
+            foreach (var r in m.GetComponentsInChildren<Renderer>())
+            {
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                var mats = r.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    if (silhouette) { mats[i] = black; continue; }
+                    foreach (var (mat, col) in k.colours)
+                        if (mats[i] != null && mats[i].name.StartsWith(mat)) mats[i] = Mat("Fish_" + k.name + "_" + mat, col);
+                }
+                r.sharedMaterials = mats;
+            }
+        }
+        else Prim(PrimitiveType.Capsule, "Fish", holder.transform, Vector3.zero, new Vector3(0.07f, 0.13f, 0.07f), silhouette ? black : Mat("FishSilver", new Color(0.75f, 0.8f, 0.85f)), rot: Quaternion.Euler(90, 0, 0));
+        holder.transform.SetParent(parent, false);
+        holder.transform.localRotation = Quaternion.Euler(0, 90, 0);   // nose to the right, side view
+        return holder;
+    }
+
+    /// The fish book: a closed book on the middle bench of your boat, and the open book (shown in front of you).
+    static void FishBookIn(int place, FishingCaster caster)
+    {
+        Transform boat = GameObject.Find("Boat (you)").transform;
+        Material coverMat = Mat("BookCover", new Color(0.45f, 0.22f, 0.12f));
+        Material pagesMat = Mat("BookPages", new Color(0.93f, 0.89f, 0.78f));
+        Color ink = new Color(0.25f, 0.16f, 0.1f), gold = new Color(1f, 0.82f, 0.4f);
+
+        // closed book
+        Transform book = new GameObject("FishBook").transform;
+        book.SetParent(boat, false);
+        book.localPosition = new Vector3(-0.3f, BoatSeatY + 0.032f, MidSeatZ);
+        book.localRotation = Quaternion.Euler(0, 12f, 0);
+        GameObject top = Prim(PrimitiveType.Cube, "Cover", book, new Vector3(0, 0.026f, 0), new Vector3(0.3f, 0.012f, 0.38f), coverMat);
+        Prim(PrimitiveType.Cube, "Back", book, new Vector3(0, -0.026f, 0), new Vector3(0.3f, 0.012f, 0.38f), coverMat);
+        Prim(PrimitiveType.Cube, "Spine", book, new Vector3(-0.146f, 0, 0), new Vector3(0.012f, 0.064f, 0.38f), coverMat);
+        Prim(PrimitiveType.Cube, "Pages", book, new Vector3(0.004f, 0, 0), new Vector3(0.28f, 0.042f, 0.36f), pagesMat);
+        TextMeshPro t = Text("Title", book, new Vector3(0.01f, 0.0335f, 0.02f), new Vector2(0.24f, 0.12f), "Kalakirja", gold, 0.55f);
+        t.transform.localRotation = Quaternion.Euler(90, 0, 0);
+        Localize(t, "Kalakirja", "Fish book");
+        TextMeshPro sub = Text("Sub", book, new Vector3(0.01f, 0.0335f, -0.1f), new Vector2(0.24f, 0.06f), "Katso ja napauta", gold, 0.25f);
+        sub.transform.localRotation = Quaternion.Euler(90, 0, 0);
+        Localize(sub, "Katso ja napauta", "Look and tap");
+        BoxCollider bc = book.gameObject.AddComponent<BoxCollider>();
+        bc.size = new Vector3(0.36f, 0.12f, 0.44f);
+        FishBook fb = book.gameObject.AddComponent<FishBook>();
+        fb.interactModeOverride = InteractMode.Press;
+        fb.cover = top.GetComponent<Renderer>();
+        fb.head = caster.head;
+        fb.place = place;
+
+        // open book (a scene root, placed in front of you when opened)
+        Transform panel = new GameObject("FishBookOpen").transform;
+        Prim(PrimitiveType.Cube, "BackCover", panel, new Vector3(0, 0, 0.03f), new Vector3(1.6f, 1.02f, 0.02f), coverMat);
+        foreach (int side in new[] { -1, 1 })
+            Prim(PrimitiveType.Cube, "Page", panel, new Vector3(side * 0.39f, 0, 0.015f), new Vector3(0.77f, 0.95f, 0.012f), pagesMat);
+        Prim(PrimitiveType.Cube, "Fold", panel, new Vector3(0, 0, 0.008f), new Vector3(0.012f, 0.95f, 0.004f), Mat("BookFold", new Color(0.7f, 0.64f, 0.52f)));
+        fb.title = Text("Title", panel, new Vector3(-0.39f, 0.38f, -0.005f), new Vector2(0.68f, 0.1f), "", ink, 1.1f);
+        fb.progress = Text("Progress", panel, new Vector3(0.39f, 0.38f, -0.005f), new Vector2(0.68f, 0.1f), "", ink, 0.8f);
+        var entries = new List<FishBook.Entry>();
+        var kinds = new[] { LakeKinds2(), FishKinds2(1), FishKinds2(2) };
+        for (int p = 0; p < 3; p++)
+            for (int k = 0; k < kinds[p].Length; k++)
+            {
+                var kind = kinds[p][k];
+                float px = k < 3 ? -0.39f : 0.39f, y = 0.17f - (k % 3) * 0.27f;
+                Transform slot = new GameObject("Slot " + kind.name).transform;
+                slot.SetParent(panel, false);
+                slot.localPosition = new Vector3(px - 0.15f, y, -0.07f);
+                var names = FishNames.TryGetValue(kind.name, out var nm) ? nm : (kind.name, kind.name);
+                TextMeshPro label = Text("Label " + kind.name, panel, new Vector3(px + 0.17f, y, -0.005f), new Vector2(0.36f, 0.2f), "???", ink, 0.9f);
+                entries.Add(new FishBook.Entry
+                {
+                    id = kind.name, fi = names.Item1, en = names.Item2, place = p,
+                    colour = BookFish(slot, kind, false), silhouette = BookFish(slot, kind, true), label = label,
+                });
+            }
+        fb.entries = entries.ToArray();
+        // bookmarks on top: lake, sea, river
+        string[] fi = { "Järvi", "Meri", "Joki" }, en = { "Lake", "Sea", "River" };
+        var tabs = new List<MenuButton>();
+        for (int i = 0; i < 3; i++)
+        {
+            MenuButton tab = MakeMenuButton(panel, "Bookmark " + en[i], new Vector3(-0.5f + i * 0.5f, 0.53f, -0.005f), fi[i], Mat("Bookmark" + i, fb.tabColours[i]), MenuButton.Action.Custom, null, 0.3f);
+            LocalizeLabel(tab, fi[i], en[i]);
+            tab.normalColor = fb.tabColours[i];
+            tab.hoverColor = Color.Lerp(fb.tabColours[i], Color.white, 0.5f);
+            tabs.Add(tab);
+        }
+        fb.tabs = tabs.ToArray();
+        MenuButton close = MakeMenuButton(panel, "Close", new Vector3(0, -0.58f, -0.005f), "Sulje", Mat("BookClose", new Color(0.45f, 0.22f, 0.12f)), MenuButton.Action.Custom, null, 0.3f);
+        LocalizeLabel(close, "Sulje", "Close");
+        close.normalColor = new Color(0.45f, 0.22f, 0.12f);
+        close.hoverColor = new Color(0.8f, 0.45f, 0.2f);
+        fb.closeButton = close;
+        foreach (var r in panel.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        fb.panel = panel.gameObject;
+        panel.gameObject.SetActive(false);
+    }
+
     // ------------------------------------------------------------------ texts
 
     static void Fishing2Texts(int place, FishingGame game, Transform player)
@@ -186,8 +325,8 @@ public static partial class EthicsSceneBuilder
             "You share the fish with three other fishers. Every fish someone catches is one fish less for everybody, and the fish can only breed if enough of them are left. " +
             "Catch <b>10 fish in 5 rounds</b> and you win a prize. Each round you decide how many fish you take: 0, 1 or 2.\n" + perkEn[place] + "\n\n" + howEn + "\n<b>You decide!</b>", null, true);
         game.freeInstructions = InstructionScreen(player, "Fishing2Free_" + place, "Vapaa kalastus", "Free fishing",
-            "Kalasta niin paljon kuin haluat – kaloja riittää.\n" + perkFi[place] + "\n\n" + howFi + "\n<size=85%>Valikosta pääset takaisin luokkahuoneeseen.</size>",
-            "Fish as much as you like – there are plenty of fish.\n" + perkEn[place] + "\n\n" + howEn + "\n<size=85%>The menu takes you back to the classroom.</size>", null, false);
+            "Kalasta niin paljon kuin haluat – kaloja riittää.\n" + perkFi[place] + "\n<b>Veneessäsi on kalakirja:</b> katso sitä ja napauta. Jokainen uusi kalalaji, jonka saat, lisätään kirjaan.\n\n" + howFi + "\n<size=85%>Valikosta pääset takaisin luokkahuoneeseen.</size>",
+            "Fish as much as you like – there are plenty of fish.\n" + perkEn[place] + "\n<b>There is a fish book in your boat:</b> look at it and tap. Every new kind of fish you catch is added to it.\n\n" + howEn + "\n<size=85%>The menu takes you back to the classroom.</size>", null, false);
         if (game.lakeDead)
             foreach (var t in game.lakeDead.panel.GetComponentsInChildren<TMP_Text>(true))
                 if (t.name == "Title") Localize(t, nameFi[place] + " on kuollut", "The " + nameEn[place] + " is dead");
@@ -839,6 +978,16 @@ public static partial class EthicsSceneBuilder
             if (new Vector2(x, z).magnitude < 4f) continue;
             NatureModel(env, R() < 0.5f ? "Pebble_Round_1" : "Pebble_Round_3", new Vector3(x, RiverGround2(x, z), z), R() * 360f, 2f + R() * 3f);
         }
+        // small crabs on the river bed around the boat
+        Transform crabs = new GameObject("Crabs").transform;
+        crabs.SetParent(env, false);
+        for (int i = 0; i < 16; i++)
+        {
+            float a = R() * Mathf.PI * 2f, d = 2.5f + R() * 11f;
+            float x = Mathf.Sin(a) * d, z = -0.75f + Mathf.Cos(a) * d;
+            if (Mathf.Abs(z - River2Z) > River2Half - 5f) continue;
+            Crab(crabs, new Vector3(x, RiverGround2(x, z) + 0.05f, z), R() * 360f, 0.32f + R() * 0.14f, i);
+        }
         // foam drifting downstream shows the current
         Transform flow = new GameObject("Current").transform;
         flow.SetParent(env, false);
@@ -898,6 +1047,44 @@ public static partial class EthicsSceneBuilder
         sound.transform.position = new Vector3(-45f, 0, River2Z);
         sound.spatialBlend = 1f; sound.minDistance = 25f; sound.maxDistance = 160f; sound.playOnAwake = false;
         rf.sound = sound;
+    }
+
+    /// A small crab (built from simple shapes, about `size` metres wide) that scuttles sideways on the bed.
+    static void Crab(Transform parent, Vector3 pos, float yaw, float size, int i)
+    {
+        Transform c = new GameObject("Crab " + (i + 1)).transform;
+        c.SetParent(parent, false);
+        c.localPosition = pos;
+        c.localRotation = Quaternion.Euler(0, yaw, 0);
+        Material shell = Mat(i % 3 == 0 ? "CrabDark" : "CrabRed", i % 3 == 0 ? new Color(0.45f, 0.25f, 0.15f) : new Color(0.75f, 0.28f, 0.14f));
+        Material eye = Mat("SealDark", new Color(0.12f, 0.12f, 0.13f));
+        float k = size / 0.3f;
+        Prim(PrimitiveType.Sphere, "Body", c, new Vector3(0, 0.06f, 0) * k, new Vector3(0.3f, 0.09f, 0.22f) * k, shell);
+        var legs = new List<Transform>(); var claws = new List<Transform>();
+        foreach (int side in new[] { -1, 1 })
+        {
+            for (int l = 0; l < 3; l++)
+            {
+                Transform leg = new GameObject("Leg").transform;
+                leg.SetParent(c, false);
+                leg.localPosition = new Vector3(side * 0.1f, 0.05f, -0.05f + l * 0.05f) * k;
+                leg.localRotation = Quaternion.Euler(0, side * (70f + l * 20f - 20f), side * -30f);
+                Prim(PrimitiveType.Cube, "Segment", leg, new Vector3(0, 0, 0.07f) * k, new Vector3(0.018f, 0.018f, 0.14f) * k, shell);
+                legs.Add(leg);
+            }
+            Transform claw = new GameObject("Claw").transform;
+            claw.SetParent(c, false);
+            claw.localPosition = new Vector3(side * 0.09f, 0.07f, 0.09f) * k;
+            claw.localRotation = Quaternion.Euler(0, side * 25f, 0);
+            Prim(PrimitiveType.Cube, "Arm", claw, new Vector3(0, 0, 0.04f) * k, new Vector3(0.025f, 0.025f, 0.08f) * k, shell);
+            Prim(PrimitiveType.Sphere, "Pincer", claw, new Vector3(0, 0.005f, 0.1f) * k, new Vector3(0.06f, 0.04f, 0.07f) * k, shell);
+            claws.Add(claw);
+            Prim(PrimitiveType.Sphere, "Eye", c, new Vector3(side * 0.035f, 0.12f, 0.1f) * k, Vector3.one * 0.022f * k, eye);
+        }
+        foreach (var r in c.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        CrabWalk w = c.gameObject.AddComponent<CrabWalk>();
+        w.legs = legs.ToArray();
+        w.claws = claws.ToArray();
     }
 
     static void Bridge(Transform env, float x)
