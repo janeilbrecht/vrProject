@@ -28,7 +28,7 @@ public class TeleportMarker : MonoBehaviour
         RaycastHit hit = default;
         bool onFloor = !InstructionOverlay.IsOpen &&
                        Physics.Raycast(cam.position, cam.forward, out hit, maxDistance) && hit.transform.GetComponent<TeleportSurface>();
-        if (onFloor && (!tilting || !HasTarget)) { Target = hit.point; Normal = hit.normal; HasTarget = true; }
+        if (onFloor && (!tilting || !HasTarget)) { Target = TeleportArea.Clamp(hit.transform, hit.point); Normal = hit.normal; HasTarget = true; }
         if (!onFloor && !tilting) HasTarget = false;
 
         bool show = HasTarget && (onFloor || tilting);

@@ -801,7 +801,12 @@ public static partial class EthicsSceneBuilder
     {
         float dz = Mathf.Abs(z - River2Z - Mathf.Sin(x * 0.012f) * 4f);
         float h;
-        if (dz < River2Half - 3f) h = -2.0f - (1f - dz / River2Half) * 0.4f + (Noise2(x, z, 0.2f) - 0.5f) * 0.4f;   // gravel bed
+        if (dz < River2Half - 3f)
+        {
+            h = -2.0f - (1f - dz / River2Half) * 0.4f + (Noise2(x, z, 0.2f) - 0.5f) * 0.4f;   // gravel bed
+            float uneven = 1f - Mathf.SmoothStep(0f, 1f, (dz - 14f) / 7f);                    // fades out before the banks
+            h += ((Noise2(x + 50f, z - 20f, 0.07f) - 0.5f) * 1.1f + (Noise2(x - 13f, z + 71f, 0.3f) - 0.5f) * 0.35f) * uneven;   // dips, ridges and lumps
+        }
         else h = Mathf.Lerp(-1.9f, 0.7f, Mathf.SmoothStep(0f, 1f, (dz - (River2Half - 3f)) / 6f));                   // banks
         float k = Mathf.Clamp01((dz - River2Half - 4f) / 20f);
         h += (Noise2(x, z, 0.05f) - 0.5f) * 1.8f * k + Mathf.Pow(Mathf.Clamp01((dz - 60f) / 120f), 1.5f) * 30f;     // meadows, then the valley sides
@@ -846,6 +851,51 @@ public static partial class EthicsSceneBuilder
             float x = (R() - 0.5f) * 120f, z = River2Z + (R() - 0.5f) * 44f;
             if (new Vector2(x, z).magnitude < 4f) continue;
             NatureModel(env, R() < 0.5f ? "Pebble_Round_1" : "Pebble_Round_3", new Vector3(x, RiverGround2(x, z), z), R() * 360f, 2f + R() * 3f);
+        }
+        // small stones scattered over the bed around the boat
+        Material[] stoneMats = { Mat("RiverStoneGrey", new Color(0.5f, 0.5f, 0.48f)), Mat("RiverStoneBrown", new Color(0.46f, 0.4f, 0.32f)), Mat("RiverStoneDark", new Color(0.3f, 0.31f, 0.3f)) };
+        for (int i = 0; i < 160; i++)
+        {
+            float a = R() * Mathf.PI * 2f, d = 2f + R() * 20f;
+            float x = Mathf.Sin(a) * d, z = River2Z + Mathf.Cos(a) * d;
+            if (Mathf.Abs(z - River2Z) > River2Half - 4f) continue;
+            float y = RiverGround2(x, z);
+            if (R() < 0.45f) NatureModel(env, R() < 0.5f ? "Pebble_Round_1" : "Pebble_Round_3", new Vector3(x, y, z), R() * 360f, 0.6f + R() * 1.2f);
+            else
+            {
+                float s = 0.08f + R() * 0.22f;
+                Prim(PrimitiveType.Sphere, "Stone", env, new Vector3(x, y + s * 0.15f, z), new Vector3(s * (1f + R() * 0.6f), s * (0.4f + R() * 0.3f), s), stoneMats[rng.Next(stoneMats.Length)], rot: Quaternion.Euler(0, R() * 360f, R() * 10f));
+            }
+        }
+        // waterweed: tufts of long strands, bent downstream by the current (+X)
+        Material[] weedMats = { Mat("RiverWeedDark", new Color(0.12f, 0.3f, 0.12f)), Mat("RiverWeedOlive", new Color(0.3f, 0.38f, 0.12f)), Mat("RiverWeedGreen", new Color(0.18f, 0.42f, 0.18f)) };
+        for (int i = 0; i < 70; i++)
+        {
+            float a = R() * Mathf.PI * 2f, d = 3f + R() * 22f;
+            float x = Mathf.Sin(a) * d, z = River2Z + Mathf.Cos(a) * d;
+            if (Mathf.Abs(z - River2Z) > River2Half - 5f) continue;
+            Transform tuft = new GameObject("Waterweed").transform;
+            tuft.SetParent(env, false);
+            tuft.position = new Vector3(x, RiverGround2(x, z) - 0.05f, z);
+            Material wm2 = weedMats[rng.Next(weedMats.Length)];
+            int n = 4 + rng.Next(6);
+            for (int k = 0; k < n; k++)
+            {
+                float hh = 0.4f + R() * 1.0f;
+                Vector3 off = new Vector3((R() - 0.5f) * 0.4f, 0, (R() - 0.5f) * 0.4f);
+                Quaternion bend = Quaternion.Euler(0, R() * 40f - 20f, 0) * Quaternion.Euler(R() * 16f - 8f, 0, -(15f + R() * 25f));   // leaning towards +X
+                Prim(PrimitiveType.Cube, "Strand", tuft, off + bend * (Vector3.up * hh / 2f), new Vector3(0.05f, hh, 0.012f), wm2, rot: bend);
+            }
+        }
+        // small crabs on the river bed around the boat
+        Transform crabs = new GameObject("Crabs").transform;
+        crabs.SetParent(env, false);
+        for (int i = 0; i < 20; i++)
+        {
+            float a = R() * Mathf.PI * 2f, d = 2.5f + R() * 11f;
+            float x = Mathf.Sin(a) * d, z = -0.75f + Mathf.Cos(a) * d;
+            if (Mathf.Abs(z - River2Z) > River2Half - 5f) continue;
+            Crab(crabs, new Vector3(x, RiverGround2(x, z) + 0.05f, z), R() * 360f, 0.36f + R() * 0.16f, i);
         }
         // foam drifting downstream shows the current
         Transform flow = new GameObject("Current").transform;
@@ -906,6 +956,44 @@ public static partial class EthicsSceneBuilder
         sound.transform.position = new Vector3(-45f, 0, River2Z);
         sound.spatialBlend = 1f; sound.minDistance = 25f; sound.maxDistance = 160f; sound.playOnAwake = false;
         rf.sound = sound;
+    }
+
+    /// A small crab (built from simple shapes, about `size` metres wide) that scuttles sideways on the bed.
+    static void Crab(Transform parent, Vector3 pos, float yaw, float size, int i)
+    {
+        Transform c = new GameObject("Crab " + (i + 1)).transform;
+        c.SetParent(parent, false);
+        c.localPosition = pos;
+        c.localRotation = Quaternion.Euler(0, yaw, 0);
+        Material shell = Mat(i % 3 == 0 ? "CrabDark" : "CrabRed", i % 3 == 0 ? new Color(0.45f, 0.25f, 0.15f) : new Color(0.75f, 0.28f, 0.14f));
+        Material eye = Mat("SealDark", new Color(0.12f, 0.12f, 0.13f));
+        float k = size / 0.3f;
+        Prim(PrimitiveType.Sphere, "Body", c, new Vector3(0, 0.06f, 0) * k, new Vector3(0.3f, 0.09f, 0.22f) * k, shell);
+        var legs = new List<Transform>(); var claws = new List<Transform>();
+        foreach (int side in new[] { -1, 1 })
+        {
+            for (int l = 0; l < 3; l++)
+            {
+                Transform leg = new GameObject("Leg").transform;
+                leg.SetParent(c, false);
+                leg.localPosition = new Vector3(side * 0.1f, 0.05f, -0.05f + l * 0.05f) * k;
+                leg.localRotation = Quaternion.Euler(0, side * (70f + l * 20f - 20f), side * -30f);
+                Prim(PrimitiveType.Cube, "Segment", leg, new Vector3(0, 0, 0.07f) * k, new Vector3(0.018f, 0.018f, 0.14f) * k, shell);
+                legs.Add(leg);
+            }
+            Transform claw = new GameObject("Claw").transform;
+            claw.SetParent(c, false);
+            claw.localPosition = new Vector3(side * 0.09f, 0.07f, 0.09f) * k;
+            claw.localRotation = Quaternion.Euler(0, side * 25f, 0);
+            Prim(PrimitiveType.Cube, "Arm", claw, new Vector3(0, 0, 0.04f) * k, new Vector3(0.025f, 0.025f, 0.08f) * k, shell);
+            Prim(PrimitiveType.Sphere, "Pincer", claw, new Vector3(0, 0.005f, 0.1f) * k, new Vector3(0.06f, 0.04f, 0.07f) * k, shell);
+            claws.Add(claw);
+            Prim(PrimitiveType.Sphere, "Eye", c, new Vector3(side * 0.035f, 0.12f, 0.1f) * k, Vector3.one * 0.022f * k, eye);
+        }
+        foreach (var r in c.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        CrabWalk w = c.gameObject.AddComponent<CrabWalk>();
+        w.legs = legs.ToArray();
+        w.claws = claws.ToArray();
     }
 
     static void Bridge(Transform env, float x)

@@ -188,7 +188,7 @@ public static partial class EthicsSceneBuilder
         amb.spatialBlend = 0f; amb.volume = 0.35f; amb.playOnAwake = false;
 
         foreach (Transform t in env.GetComponentsInChildren<Transform>())
-            if (t.GetComponentInParent<BoatBob>() == null && t.GetComponentInParent<Animator>() == null && t.GetComponent<TMP_Text>() == null)
+            if (t.GetComponentInParent<BoatBob>() == null && t.GetComponentInParent<Animator>() == null && t.GetComponentInParent<CrabWalk>() == null && t.GetComponent<TMP_Text>() == null)
                 GameObjectUtility.SetStaticEditorFlags(t.gameObject, StaticEditorFlags.BatchingStatic);
 
         // ---- you, sitting on the rear bench, with a rod

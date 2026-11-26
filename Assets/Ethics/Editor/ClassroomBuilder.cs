@@ -76,7 +76,12 @@ public static partial class EthicsSceneBuilder
 
         Transform room = new GameObject("Classroom").transform;
         float w = RoomHalfX * 2f, d = RoomFrontZ - RoomBackZ, cz = (RoomFrontZ + RoomBackZ) / 2f;
-        Walkable(Prim(PrimitiveType.Cube, "Floor", room, new Vector3(0, -0.05f, cz), new Vector3(w, 0.1f, d), floorMat));
+        GameObject floorGo = Prim(PrimitiveType.Cube, "Floor", room, new Vector3(0, -0.05f, cz), new Vector3(w, 0.1f, d), floorMat);
+        Walkable(floorGo);
+        // you can't teleport right up to a wall (your head would be in it and you would look outside)
+        TeleportArea area = floorGo.AddComponent<TeleportArea>();
+        area.min = new Vector2(-RoomHalfX + 0.75f, RoomBackZ + 0.75f);
+        area.max = new Vector2(RoomHalfX - 0.75f, RoomFrontZ - 1.0f);
         for (float x = -RoomHalfX + 0.25f; x < RoomHalfX; x += 0.5f)   // floorboard lines
             Prim(PrimitiveType.Cube, "Board", room, new Vector3(x, 0.001f, cz), new Vector3(0.01f, 0.002f, d), Mat("FloorGap", new Color(0.4f, 0.27f, 0.15f)));
         Prim(PrimitiveType.Cube, "Ceiling", room, new Vector3(0, RoomHeight, cz), new Vector3(w, 0.1f, d), ceiling);
@@ -263,11 +268,23 @@ public static partial class EthicsSceneBuilder
         }
 
         // title and corner note
-        if (fishing2) Chalk("Title", board, new Vector3(0, top - 0.27f, -0.02f), new Vector2(3.6f, 0.4f), "Kalastus", "Kalastus", 3f);
-        else if (fishing) Chalk("Title", board, new Vector3(0, top - 0.27f, -0.02f), new Vector2(3.6f, 0.4f), "Kalastuspeli", "The Fishing Game", 3f);
-        else Chalk("Title", board, new Vector3(0, top - 0.27f, -0.02f), new Vector2(3.6f, 0.4f), "Raitiovaunuongelma", "The Trolley Problem", 3f);
-        Prim(PrimitiveType.Cube, "Underline", board, new Vector3(0, top - 0.5f, -0.018f), new Vector3(3.0f, 0.018f, 0.002f), chalkLine, rot: Quaternion.Euler(0, 0, 0.6f));
-        Chalk("Corner", board, new Vector3(-2.5f, top - 0.22f, -0.02f), new Vector2(1.0f, 0.25f), "Etiikkaa VR:ssä", "Ethics in VR", 1.3f).alignment = TextAlignmentOptions.Left;
+        if (fishing2) Chalk("Title", board, new Vector3(0, top - 0.27f, -0.02f), new Vector2(2.6f, 0.4f), "Kalastus", "Kalastus", 3f);
+        else if (fishing) Chalk("Title", board, new Vector3(0, top - 0.27f, -0.02f), new Vector2(2.6f, 0.4f), "Kalastuspeli", "The Fishing Game", 3f);
+        else Chalk("Title", board, new Vector3(0, top - 0.27f, -0.02f), new Vector2(2.6f, 0.4f), "Raitiovaunuongelma", "The Trolley Problem", 3f);
+        Prim(PrimitiveType.Cube, "Underline", board, new Vector3(0, top - 0.5f, -0.018f), new Vector3(2.6f, 0.018f, 0.002f), chalkLine, rot: Quaternion.Euler(0, 0, 0.6f));
+        Chalk("Corner", board, new Vector3(-2.5f, top - 0.2f, -0.02f), new Vector2(1.0f, 0.22f), "Etiikkaa VR:ssä", "Ethics in VR", 1.3f).alignment = TextAlignmentOptions.Left;
+        // credits: who made it
+        Chalk("Credits", board, new Vector3(-2.45f, top - 0.44f, -0.02f), new Vector2(1.1f, 0.24f),
+            "tekijät: Maximilian Nemerth\nja Jan Eilbrecht", "by Maximilian Nemerth\nand Jan Eilbrecht", 0.9f).alignment = TextAlignmentOptions.TopLeft;
+        // Frugal VR @ Oulu logo, pinned to the board next to the title
+        Texture2D logoTex = AssetDatabase.LoadAssetAtPath<Texture2D>(Root + "/Textures/FrugalVR_Logo.png");
+        if (logoTex)
+        {
+            Material logoMat = Mat("FrugalVRLogo", Color.white, "Unlit/Texture");
+            logoMat.mainTexture = logoTex;
+            Prim(PrimitiveType.Quad, "FrugalVRLogo", board, new Vector3(-1.62f, top - 0.29f, -0.022f), new Vector3(0.44f, 0.44f, 1f), logoMat);
+            Prim(PrimitiveType.Cube, "LogoPin", board, new Vector3(-1.62f, top - 0.1f, -0.03f), new Vector3(0.03f, 0.03f, 0.02f), Mat("LogoPin", new Color(0.8f, 0.15f, 0.12f)));
+        }
 
         // what it is about + how to move
         string how = "\n\n<size=80%>Liikkuminen: katso lattiaan ja kallista päätä oikealle.\nValinta: katso kohdetta ja napauta.</size>";
