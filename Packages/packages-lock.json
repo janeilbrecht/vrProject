@@ -252,7 +252,7 @@
       "url": "https://packages.unity.com"
     },
     "com.vrsystems.cardboard-calibration": {
-      "version": "file:/Users/jan/Downloads/Cardboard-Calibration-Tool-main",
+      "version": "file:../Cardboard-Calibration-Tool-main",
       "depth": 0,
       "source": "local",
       "dependencies": {
