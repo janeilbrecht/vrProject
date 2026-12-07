@@ -6,6 +6,12 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Packages/com.vrsystems.cardboard-calibration/Runtime/Ruler/Ruler_Scene_xdpi.unity
+    guid: 5133818bb4d53534daa206aa65dc5a3e
+  - enabled: 1
+    path: Packages/com.vrsystems.cardboard-calibration/Runtime/Ruler/Ruler_Scene_ydpi.unity
+    guid: 30d963e1496906d4ca8e63ee73bd4b2e
+  - enabled: 1
     path: Assets/Max Fishing Classroom.unity
     guid: 3d2615a3dcbe34011a2f62dc411938e3
   - enabled: 1
@@ -47,10 +53,9 @@ EditorBuildSettings:
   - enabled: 0
     path: Assets/Ethics/Scenes/Level_Trolley1.unity
     guid: 24084dab9f9d24a199a31205b0640c41
-  - enabled: 0
-    path: Assets/Samples/Google Cardboard XR Plugin for Unity/1.36.0/Hello Cardboard/Scenes/HelloCardboard.unity
-    guid: 03c48c5e809944fa4afcae9973709f26
   m_configObjects:
+    UnityEditor.XR.ARCore.ARCoreSettings: {fileID: 11400000, guid: 703b039aec7d645548cc579e698d11ce, type: 2}
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 289c1b55c9541489481df5cc06664110, type: 3}
-    com.unity.xr.management.loader_settings: {fileID: 11400000, guid: f3bdbab18f1ca42aa85ce07405602731, type: 2}
+    com.unity.xr.arfoundation.simulation_settings: {fileID: 11400000, guid: 1f0be627dabb6453bbb3df9ba7a82560, type: 2}
+    com.unity.xr.management.loader_settings: {fileID: 11400000, guid: 16234b6f586cb4ad1b399ac556eca359, type: 2}
