@@ -186,6 +186,14 @@ public static partial class EthicsSceneBuilder
         boot.AddComponent<CardboardBoot>();   // like the sample CardboardStartup, but with a more reliable gear button
         boot.AddComponent<PerformanceSettings>();
 
+        // tell the gaze interaction which object is the player (otherwise it falls back to Camera.main)
+        CameraInteract ci = player.GetComponentInChildren<CameraInteract>(true);
+        if (ci)
+        {
+            var so = new SerializedObject(ci);
+            so.FindProperty("player").objectReferenceValue = camGo.transform.parent ? camGo.transform.parent : player.transform;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
         player.AddComponent<RecenterYaw>().head = camGo.transform;
         foreach (Transform t in camGo.GetComponentsInChildren<Transform>(true))
             if (t != camGo.transform) t.gameObject.layer = UILayer;   // crosshair stays visible on instruction screens
@@ -558,7 +566,7 @@ public static partial class EthicsSceneBuilder
     static void UpdateBuildSettings()
     {
         var list = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
-        list.RemoveAll(x => !System.IO.File.Exists(x.path));   // scenes that were renamed or removed
+        list.RemoveAll(x => !x.path.StartsWith("Packages/") && !System.IO.File.Exists(x.path));   // scenes that were renamed or removed (package scenes, like the ruler, are kept)
         foreach (string p in TrolleyScenes) if (!list.Exists(x => x.path == p)) list.Add(new EditorBuildSettingsScene(p, true));
         foreach (string p in FishingScenes) if (!list.Exists(x => x.path == p)) list.Add(new EditorBuildSettingsScene(p, false));
         foreach (string p in Fishing2AppScenes) if (!list.Exists(x => x.path == p)) list.Add(new EditorBuildSettingsScene(p, false));
@@ -578,6 +586,9 @@ public static partial class EthicsSceneBuilder
     static void SetApp(string[] scenes)
     {
         var list = new List<EditorBuildSettingsScene>();
+        // the DPI calibration plugin's ruler scenes must stay at build index 0 and 1 (its scripts count on that)
+        foreach (EditorBuildSettingsScene s in EditorBuildSettings.scenes)
+            if (s.path.Contains("/Ruler/Ruler_Scene_")) list.Add(new EditorBuildSettingsScene(s.path, true));
         foreach (string p in scenes) list.Add(new EditorBuildSettingsScene(p, true));
         foreach (EditorBuildSettingsScene s in EditorBuildSettings.scenes)
             if (!list.Exists(x => x.path == s.path)) list.Add(new EditorBuildSettingsScene(s.path, false));

@@ -24,6 +24,18 @@ public class CardboardBoot : MonoBehaviour
 #endif
     }
 
+    /// The DPI calibration (ruler) scenes that run before the game keep their own camera alive across scene loads.
+    /// That camera is not part of the VR rig but is also tagged MainCamera, so Camera.main could return it and the
+    /// game's interactions (teleport, chalkboard tiles, ...) would use the wrong camera. Switch off such leftover
+    /// cameras and audio listeners here – only the components, so the calibration plugin's scripts keep working.
+    void Awake()
+    {
+        foreach (Camera c in Camera.allCameras)
+            if (c.gameObject.scene.name == "DontDestroyOnLoad") c.enabled = false;
+        foreach (AudioListener l in FindObjectsByType<AudioListener>())
+            if (l.gameObject.scene.name == "DontDestroyOnLoad") l.enabled = false;
+    }
+
 #if !UNITY_EDITOR
     void Start()
     {
