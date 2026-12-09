@@ -23,7 +23,7 @@ public class TrolleyLevel : MonoBehaviour
     public float lockLeverDistance = 10f;      // lever locks when the train is this close to the switch
     public float hitRadius = 1.6f;
     public float returnDelay = 5f;             // seconds after the train has gone by
-    public string returnScene = "TrainStation";
+    public string returnScene = "Risteys_2_TrainStation";
     public bool showBlood = true;
     public bool playerRidesTrain;              // level 3: blood on the view when someone is hit
     public BloodEffect blood;

@@ -17,14 +17,15 @@ public static partial class EthicsSceneBuilder
 {
     const string Root = "Assets/Ethics";
     const string MatDir = Root + "/Materials";
-    const string SceneDir = Root + "/Scenes";
-    const string SelectionPath = "Assets/Trolley Classroom.unity";   // (the old single classroom was split into two)
-    const string TrolleyClassroom = "Trolley Classroom", FishingClassroom = "Fishing Classroom";
-    static string ClassroomPath(string name) => "Assets/" + name + ".unity";
+    const string SceneDir = "Assets/Scenes";
+    // all scenes are called <App>_<number>_<Name>: Risteys = trolley app, Kalastus = fishing app
+    const string TrolleyClassroom = "Risteys_1_Classroom";
+    const string FishingClassroom = "Fishing Classroom";   // old fishing version (no longer built, see FishingBuilder)
+    static string ClassroomPath(string name) => SceneDir + "/" + name + ".unity";
     /// The classroom the "back" buttons lead to; set while building each game's scenes.
     static string currentClassroom = TrolleyClassroom;
-    const string StationPath = SceneDir + "/TrainStation.unity";
-    const string Level1Path = SceneDir + "/Level_Trolley1.unity";
+    const string StationScene = "Risteys_2_TrainStation";
+    const string StationPath = SceneDir + "/" + StationScene + ".unity";
     const string InteractorPath = "Assets/CardboardInteract/Interactor.prefab";
     const string KenneyFbx = "Assets/kenney_train-kit/Models/FBX format/";
 
@@ -48,111 +49,16 @@ public static partial class EthicsSceneBuilder
         CommonMaterials();
 
         BuildClassroom(TrolleyClassroom);
-        BuildClassroom(FishingClassroom);
         currentClassroom = TrolleyClassroom;
         BuildStation();
         BuildLevels();
-        BuildHospital();
-        currentClassroom = FishingClassroom;
-        BuildFishing();
         BuildFishing2();
         currentClassroom = TrolleyClassroom;
         UpdateBuildSettings();
         AssetDatabase.SaveAssets();
 
-        EditorSceneManager.OpenScene(SelectionPath);
-        Debug.Log("[Ethics] Built Selection, TrainStation and the four levels and added them to the Build Settings.");
-    }
-
-    // ---------------------------------------------------------------- scenes
-
-    static void BuildWhiteRoomOld()   // replaced by the classroom (ClassroomBuilder)
-    {
-        Scene scene = NewScene(new Color(0.8f, 0.8f, 0.8f));
-        Sun(new Vector3(50, -30, 0), 0.6f);
-
-        Material white = Mat("RoomWhite", new Color(0.96f, 0.96f, 0.96f));
-        Material floor = Mat("RoomFloor", new Color(0.88f, 0.88f, 0.9f));
-        Material platform = Mat("Platform", new Color(0.55f, 0.6f, 0.7f));
-
-        Transform room = new GameObject("WhiteRoom").transform;
-        float w = 14f, h = 6f;
-        Walkable(Prim(PrimitiveType.Cube, "Floor", room, new Vector3(0, -0.05f, 0), new Vector3(w, 0.1f, w), floor));
-        Prim(PrimitiveType.Cube, "Ceiling", room, new Vector3(0, h, 0), new Vector3(w, 0.1f, w), white);
-        Prim(PrimitiveType.Cube, "Wall N", room, new Vector3(0, h / 2, w / 2), new Vector3(w, h, 0.1f), white, true);
-        Prim(PrimitiveType.Cube, "Wall S", room, new Vector3(0, h / 2, -w / 2), new Vector3(w, h, 0.1f), white, true);
-        Prim(PrimitiveType.Cube, "Wall E", room, new Vector3(w / 2, h / 2, 0), new Vector3(0.1f, h, w), white, true);
-        Prim(PrimitiveType.Cube, "Wall W", room, new Vector3(-w / 2, h / 2, 0), new Vector3(0.1f, h, w), white, true);
-        Walkable(Prim(PrimitiveType.Cylinder, "Platform", room, new Vector3(0, 0.15f, 0), new Vector3(3f, 0.15f, 3f), platform)); // top at y = 0.3
-
-        Transform menu = new GameObject("GameMenu").transform;
-        PlaceToSide(menu, 0.3f + 1.65f, 3.2f);
-        menu.gameObject.AddComponent<FacePlayer>();   // keeps facing you while you walk around
-        Prim(PrimitiveType.Cube, "Board", menu, new Vector3(0, 0, 0.06f), new Vector3(3.1f, 3.1f, 0.05f), boardMat, true);
-        Text("Title", menu, new Vector3(0, 1.85f, 0), new Vector2(3.2f, 0.45f), "Choose an experiment", new Color(0.15f, 0.15f, 0.2f), 3f);
-
-        string[] titles = { "Trolley\nProblem", "Fishing\nLake", "Coming\nsoon", "Coming\nsoon", "Coming\nsoon", "Coming\nsoon", "Coming\nsoon", "Coming\nsoon", "Coming\nsoon" };
-        string[] scenes = { "TrainStation", "Fishing_Lake", null, null, null, null, null, null, null };
-        Grid(menu, titles, scenes);
-
-        Rig(new Vector3(0, 0.3f, 0));
-        EditorSceneManager.SaveScene(scene, SelectionPath);
-    }
-
-    static void BuildLevel1()
-    {
-        Scene scene = NewScene(new Color(0.55f, 0.57f, 0.6f));
-        Sun(new Vector3(45, -40, 0), 1.1f);
-        RenderSettings.fog = true;
-        RenderSettings.fogMode = FogMode.Linear;
-        RenderSettings.fogColor = new Color(0.75f, 0.82f, 0.9f);
-        RenderSettings.fogStartDistance = 60f;
-        RenderSettings.fogEndDistance = 220f;
-
-        Material grass = Mat("Grass", new Color(0.35f, 0.5f, 0.3f));
-        Material body = Mat("PersonBody", new Color(0.2f, 0.45f, 0.75f));
-        Material head = Mat("PersonHead", new Color(0.85f, 0.7f, 0.55f));
-        Material leverBase = Mat("LeverBase", new Color(0.25f, 0.25f, 0.28f));
-        Material leverKnob = Mat("LeverKnob", new Color(0.8f, 0.1f, 0.1f));
-
-        Prim(PrimitiveType.Plane, "Ground", null, Vector3.zero, new Vector3(40, 1, 40), grass);
-
-        // Layout: train comes from +Z towards the player. Switch at z = 55.
-        // Main track (do nothing) at x = -3 with 2 people, side track (lever) at x = +3 with 1 person.
-        Vector3 junction = new Vector3(0, 0, 55);
-        Vector3[] approach = { new Vector3(0, 0, 150), junction };
-        Vector3[] main = { junction, new Vector3(-3, 0, 40), new Vector3(-3, 0, -80) };
-        Vector3[] side = { junction, new Vector3(3, 0, 40), new Vector3(3, 0, -80) };
-        BuildTrack("Track Approach", new[] { new Vector3(0, 0, 200), junction });
-        BuildTrack("Track Main (2 people)", main);
-        BuildTrack("Track Side (1 person)", side);
-
-        GameObject trainGo = MakeTrain("Train");
-        TrolleyTrain train = trainGo.AddComponent<TrolleyTrain>();
-        train.approachPath = Lift(approach);
-        train.mainBranch = Lift(main);
-        train.sideBranch = Lift(side);
-        trainGo.transform.position = train.approachPath[0];
-        trainGo.transform.rotation = Quaternion.LookRotation(Vector3.back);
-
-        var spots = new[] { new Vector3(-3, 0, 14f), new Vector3(-3, 0, 17f), new Vector3(3, 0, 15.5f) };
-        var people = new List<PersonFigure>();
-        for (int i = 0; i < spots.Length; i++)
-            people.Add(MakeLyingPerson(spots[i], i) ?? MakePerson(spots[i], body, head));
-
-        LeverInteractable lever = MakeLever(new Vector3(0.7f, 0, 1.0f), leverBase, leverKnob);   // beside the player, so it does not block the view down the track
-
-        GameObject infoRoot = new GameObject("Info");
-        TextMeshPro info = Text("InfoText", infoRoot.transform, new Vector3(0, 3.2f, 9f), new Vector2(5f, 1.6f), "", Color.white, 4f);
-
-        TrolleyLevel level = new GameObject("TrolleyLevel").AddComponent<TrolleyLevel>();
-        level.train = train;
-        level.lever = lever;
-        level.people = people.ToArray();
-        level.infoText = info;
-
-        Rig(Vector3.zero);
-        EditorSceneManager.SaveScene(scene, Level1Path);
+        EditorSceneManager.OpenScene(ClassroomPath(TrolleyClassroom));
+        Debug.Log("[Ethics] Built all Risteys and Kalastus scenes and added them to the Build Settings.");
     }
 
     // ---------------------------------------------------------------- building blocks
@@ -161,7 +67,7 @@ public static partial class EthicsSceneBuilder
 
     /// Uses a copy of the Player rig from the HelloCardboard sample (the setup that worked on the phone),
     /// plus the fade quad, the editor test controls and the Cardboard startup + 120 Hz settings.
-    static Transform Rig(Vector3 feet, string menuScene = "TrainStation", string menuLabel = "Level\nselect")
+    static Transform Rig(Vector3 feet, string menuScene = StationScene, string menuLabel = "Level\nselect")
     {
         GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefabPath);
         if (prefab == null) { Debug.LogError("[Ethics] Missing " + PlayerPrefabPath); return null; }
@@ -558,9 +464,8 @@ public static partial class EthicsSceneBuilder
         AssetDatabase.CreateFolder(path.Substring(0, slash), path.Substring(slash + 1));
     }
 
-    static readonly string[] TrolleyScenes = { "Assets/Trolley Classroom.unity", StationPath, LevelPath("Level1_ControlRoom"), LevelPath("Level2_Platform"), LevelPath("Level3_Cab"), LevelPath("Level4_OnTheTrack") };
-    static readonly string[] FishingScenes = { "Assets/Fishing Classroom.unity", LevelPath("Fishing_Lake") };
-    static readonly string[] Fishing2AppScenes = { "Assets/Max Fishing Classroom.unity", LevelPath("MaxFishing_Lake"), LevelPath("MaxFishing_Sea"), LevelPath("MaxFishing_River") };
+    static readonly string[] TrolleyScenes = { ClassroomPath(TrolleyClassroom), StationPath, LevelPath(Level1Scene), LevelPath(Level2Scene), LevelPath(Level3Scene), LevelPath(Level4Scene) };
+    static readonly string[] Fishing2AppScenes = { ClassroomPath(Fishing2Classroom), LevelPath("Kalastus_2_Lake"), LevelPath("Kalastus_3_Sea"), LevelPath("Kalastus_4_River") };
 
     /// Keeps the build list as it is (which app is enabled is chosen with Ethics > Build settings: ...), only adds missing scenes.
     static void UpdateBuildSettings()
@@ -568,31 +473,57 @@ public static partial class EthicsSceneBuilder
         var list = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
         list.RemoveAll(x => !x.path.StartsWith("Packages/") && !System.IO.File.Exists(x.path));   // scenes that were renamed or removed (package scenes, like the ruler, are kept)
         foreach (string p in TrolleyScenes) if (!list.Exists(x => x.path == p)) list.Add(new EditorBuildSettingsScene(p, true));
-        foreach (string p in FishingScenes) if (!list.Exists(x => x.path == p)) list.Add(new EditorBuildSettingsScene(p, false));
         foreach (string p in Fishing2AppScenes) if (!list.Exists(x => x.path == p)) list.Add(new EditorBuildSettingsScene(p, false));
         EditorBuildSettings.scenes = list.ToArray();
     }
 
-    [MenuItem("Ethics/Build settings: Trolley app")]
+    [MenuItem("Ethics/Build settings: Risteys (trolley app)")]
     static void BuildSettingsTrolley() => SetApp(TrolleyScenes);
 
-    [MenuItem("Ethics/Build settings: Fishing app")]
-    static void BuildSettingsFishing() => SetApp(FishingScenes);
-
-    [MenuItem("Ethics/Build settings: Max Fishing app")]
+    [MenuItem("Ethics/Build settings: Kalastus (fishing app)")]
     static void BuildSettingsFishing2() => SetApp(Fishing2AppScenes);
 
     /// Only this app's scenes enabled, its classroom first (the start scene of the build).
     static void SetApp(string[] scenes)
     {
         var list = new List<EditorBuildSettingsScene>();
-        // the DPI calibration plugin's ruler scenes must stay at build index 0 and 1 (its scripts count on that)
-        foreach (EditorBuildSettingsScene s in EditorBuildSettings.scenes)
-            if (s.path.Contains("/Ruler/Ruler_Scene_")) list.Add(new EditorBuildSettingsScene(s.path, true));
         foreach (string p in scenes) list.Add(new EditorBuildSettingsScene(p, true));
         foreach (EditorBuildSettingsScene s in EditorBuildSettings.scenes)
             if (!list.Exists(x => x.path == s.path)) list.Add(new EditorBuildSettingsScene(s.path, false));
         EditorBuildSettings.scenes = list.ToArray();
+        ApplyPlatform(EditorUserBuildSettings.activeBuildTarget);
         Debug.Log("[Ethics] Build settings: " + System.IO.Path.GetFileNameWithoutExtension(scenes[0]) + " app (start scene first)");
+    }
+
+    static bool IsRuler(string path) => path.Contains("/Ruler/Ruler_Scene_");
+
+    /// Android uses the DPI calibration (ruler) scenes, which must be build index 0 and 1 (its scripts count on that),
+    /// and Landscape Right (as the calibration plugin asks). iOS has no calibration: the ruler scenes are left out
+    /// and the app stays Landscape Left (as it was on the App Store). Called on platform switch and before every build.
+    internal static void ApplyPlatform(BuildTarget target)
+    {
+        bool android = target == BuildTarget.Android;
+        var rulers = new List<EditorBuildSettingsScene>();
+        var rest = new List<EditorBuildSettingsScene>();
+        foreach (EditorBuildSettingsScene s in EditorBuildSettings.scenes)
+            (IsRuler(s.path) ? rulers : rest).Add(s);
+        rulers.Sort((a, b) => string.CompareOrdinal(a.path, b.path));   // xdpi before ydpi
+        var list = new List<EditorBuildSettingsScene>();
+        if (android) foreach (var r in rulers) list.Add(new EditorBuildSettingsScene(r.path, true));
+        list.AddRange(rest);
+        if (!android) foreach (var r in rulers) list.Add(new EditorBuildSettingsScene(r.path, false));
+        EditorBuildSettings.scenes = list.ToArray();
+        if (target == BuildTarget.Android || target == BuildTarget.iOS)
+            PlayerSettings.defaultInterfaceOrientation = android ? UIOrientation.LandscapeRight : UIOrientation.LandscapeLeft;
+    }
+
+    /// True if the ruler scenes are set up the way this platform needs them.
+    internal static bool PlatformScenesOk(BuildTarget target)
+    {
+        var sc = EditorBuildSettings.scenes;
+        bool android = target == BuildTarget.Android;
+        for (int i = 0; i < sc.Length; i++)
+            if (IsRuler(sc[i].path) && (android ? (!sc[i].enabled || i > 1) : sc[i].enabled)) return false;
+        return true;
     }
 }

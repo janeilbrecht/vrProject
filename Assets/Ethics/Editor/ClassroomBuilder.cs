@@ -371,7 +371,7 @@ public static partial class EthicsSceneBuilder
             StartTile("Free mode", new Vector3(1.95f, 1.2f, -0.02f), 1.7f, 0.62f,
                 "Vapaa tila\n<size=60%>Kalasta vapaasti</size>", "Free mode\n<size=60%>Just go fishing</size>", FishingScene, 1);
         }
-        else StartTile("Start", new Vector3(1.95f, 1.6f, -0.02f), 1.7f, 0.7f, "Raiteille!", "To the train tracks!", "TrainStation", -1);
+        else StartTile("Start", new Vector3(1.95f, 1.6f, -0.02f), 1.7f, 0.7f, "Raiteille!", "To the train tracks!", StationScene, -1);
 
         // "come closer" note: under the start tile, or above the two mode tiles in the fishing classroom
         TextMeshPro hint = Chalk("ComeCloser", board, new Vector3(1.95f, fishing2 ? 1.02f : fishing ? 2.5f : 0.98f, -0.02f), new Vector2(1.8f, 0.2f), "Tule lähemmäs valitaksesi", "Come closer to choose", 0.9f);

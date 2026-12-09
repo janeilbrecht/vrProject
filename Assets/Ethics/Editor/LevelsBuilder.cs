@@ -16,10 +16,10 @@ using UnityEngine.SceneManagement;
 /// </summary>
 public static partial class EthicsSceneBuilder
 {
-    const string Level1Scene = "Level1_ControlRoom";
-    const string Level2Scene = "Level2_Platform";
-    const string Level3Scene = "Level3_Cab";
-    const string Level4Scene = "Level4_OnTheTrack";
+    const string Level1Scene = "Risteys_3_ControlRoom";
+    const string Level2Scene = "Risteys_4_Platform";
+    const string Level3Scene = "Risteys_5_Cab";
+    const string Level4Scene = "Risteys_6_OnTheTrack";
     const string AudioDir = Root + "/Audio/";
 
     static string LevelPath(string scene) => SceneDir + "/" + scene + ".unity";
@@ -169,7 +169,12 @@ public static partial class EthicsSceneBuilder
 
         // Room
         Transform room = new GameObject("ControlRoom").transform;
-        Walkable(Prim(PrimitiveType.Cube, "Floor", room, new Vector3(0, -0.05f, 0.5f), new Vector3(8, 0.1f, 8), floor));
+        GameObject crFloor = Prim(PrimitiveType.Cube, "Floor", room, new Vector3(0, -0.05f, 0.5f), new Vector3(8, 0.1f, 8), floor);
+        Walkable(crFloor);
+        // keep teleports away from the walls (inner faces at x ±3.9, z -3.4 / 3.5), so your head is never in a wall
+        TeleportArea crArea = crFloor.AddComponent<TeleportArea>();
+        crArea.min = new Vector2(-3.15f, -2.65f);
+        crArea.max = new Vector2(3.15f, 2.75f);
         Prim(PrimitiveType.Cube, "Ceiling", room, new Vector3(0, 3.3f, 0.5f), new Vector3(8, 0.1f, 8), wall);
         Prim(PrimitiveType.Cube, "WallFront", room, new Vector3(0, 1.65f, 3.6f), new Vector3(8, 3.3f, 0.2f), wall);
         Prim(PrimitiveType.Cube, "WallBack", room, new Vector3(0, 1.65f, -3.5f), new Vector3(8, 3.3f, 0.2f), wall);
@@ -559,7 +564,7 @@ public static partial class EthicsSceneBuilder
         if (label) Localize(label, "Takaisin tason valintaan", "Back to level select");
         WidenButton(o.okButton, 1.25f);
         lvl.reflection = o;
-        lvl.nextScene = "TrainStation";   // always back to the level select
+        lvl.nextScene = StationScene;   // always back to the level select
     }
 
     /// Makes a MakeMenuButton wider (face, label and collider), without stretching the text.

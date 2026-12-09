@@ -6,53 +6,41 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Packages/com.vrsystems.cardboard-calibration/Runtime/Ruler/Ruler_Scene_xdpi.unity
-    guid: 5133818bb4d53534daa206aa65dc5a3e
-  - enabled: 1
-    path: Packages/com.vrsystems.cardboard-calibration/Runtime/Ruler/Ruler_Scene_ydpi.unity
-    guid: 30d963e1496906d4ca8e63ee73bd4b2e
-  - enabled: 1
-    path: Assets/Max Fishing Classroom.unity
+    path: Assets/Scenes/Kalastus_1_Classroom.unity
     guid: 3d2615a3dcbe34011a2f62dc411938e3
   - enabled: 1
-    path: Assets/Ethics/Scenes/MaxFishing_Lake.unity
+    path: Assets/Scenes/Kalastus_2_Lake.unity
     guid: 16edde1ec55364bb8a127489b6fd4486
   - enabled: 1
-    path: Assets/Ethics/Scenes/MaxFishing_Sea.unity
+    path: Assets/Scenes/Kalastus_3_Sea.unity
     guid: 12150176eddd74c05a97d47e4b1440e3
   - enabled: 1
-    path: Assets/Ethics/Scenes/MaxFishing_River.unity
+    path: Assets/Scenes/Kalastus_4_River.unity
     guid: f565c8873175a459593833c940247900
   - enabled: 0
-    path: Assets/Trolley Classroom.unity
+    path: Assets/Scenes/Risteys_1_Classroom.unity
     guid: 170a8ac6851b847f68662c977144760f
   - enabled: 0
-    path: Assets/Ethics/Scenes/TrainStation.unity
+    path: Assets/Scenes/Risteys_2_TrainStation.unity
     guid: ef1caf10ee44c4097bcedc2bb6020689
   - enabled: 0
-    path: Assets/Ethics/Scenes/Level1_ControlRoom.unity
+    path: Assets/Scenes/Risteys_3_ControlRoom.unity
     guid: c3d458c0305684c31ba0c5efa02e99ef
   - enabled: 0
-    path: Assets/Ethics/Scenes/Level2_Platform.unity
+    path: Assets/Scenes/Risteys_4_Platform.unity
     guid: 38f3ffd40aa77408a971058ccdcff3a3
   - enabled: 0
-    path: Assets/Ethics/Scenes/Level3_Cab.unity
+    path: Assets/Scenes/Risteys_5_Cab.unity
     guid: d235b39f4d0dc4aa9b07dcacbcb128c3
   - enabled: 0
-    path: Assets/Ethics/Scenes/Level4_OnTheTrack.unity
+    path: Assets/Scenes/Risteys_6_OnTheTrack.unity
     guid: 41f8bc0a59b6f45b491621bb4786a48b
   - enabled: 0
-    path: Assets/Fishing Classroom.unity
-    guid: a8db4d4c85e1f4510976c40bd24519f3
+    path: Packages/com.vrsystems.cardboard-calibration/Runtime/Ruler/Ruler_Scene_xdpi.unity
+    guid: 5133818bb4d53534daa206aa65dc5a3e
   - enabled: 0
-    path: Assets/Ethics/Scenes/Fishing_Lake.unity
-    guid: 5379881fe8bfb4b53b51db91479b5a4e
-  - enabled: 0
-    path: Assets/Ethics/Scenes/Hospital_Ward.unity
-    guid: b0854c19a8c0243378fcd29b1946d091
-  - enabled: 0
-    path: Assets/Ethics/Scenes/Level_Trolley1.unity
-    guid: 24084dab9f9d24a199a31205b0640c41
+    path: Packages/com.vrsystems.cardboard-calibration/Runtime/Ruler/Ruler_Scene_ydpi.unity
+    guid: 30d963e1496906d4ca8e63ee73bd4b2e
   m_configObjects:
     UnityEditor.XR.ARCore.ARCoreSettings: {fileID: 11400000, guid: 703b039aec7d645548cc579e698d11ce, type: 2}
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}

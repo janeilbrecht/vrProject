@@ -14,8 +14,8 @@ using UnityEngine;
 /// </summary>
 public static partial class EthicsSceneBuilder
 {
-    const string Fishing2Classroom = "Max Fishing Classroom";
-    static readonly string[] Fishing2Scenes = { "MaxFishing_Lake", "MaxFishing_Sea", "MaxFishing_River" };
+    const string Fishing2Classroom = "Kalastus_1_Classroom";
+    static readonly string[] Fishing2Scenes = { "Kalastus_2_Lake", "Kalastus_3_Sea", "Kalastus_4_River" };
     const string AnimalDir = Root + "/Animals";
     static readonly Color Sky2 = new Color(0.42f, 0.6f, 0.86f), Horizon2 = new Color(0.78f, 0.85f, 0.92f);
     static readonly bool FancyWater = false;   // true = waves, ripples, reflections (Ethics/Water shader); false = the original simple water
@@ -29,7 +29,7 @@ public static partial class EthicsSceneBuilder
         currentClassroom = before;
     }
 
-    [MenuItem("Ethics/Build Max Fishing only")]
+    [MenuItem("Ethics/Build Kalastus scenes only")]
     static void BuildFishing2Only()
     {
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
